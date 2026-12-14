@@ -201,20 +201,21 @@ const cobrar = async (c, idEnvio, ciudad, kg, monto, tipoPago) => {
 // 3. MIGRACIÓN SEGURA Y DATOS DE PRUEBA
 // ==========================================
 async function initDatabase() {
-  const rootConn = await mysql.createConnection({
-    host: DB_CONFIG.host,
-    port: DB_CONFIG.port,
-    user: DB_CONFIG.user,
-    password: DB_CONFIG.password,
-    multipleStatements: true
-  });
-
+ const rootConn = await mysql.createConnection({
+  host: DB_CONFIG.host,
+  port: DB_CONFIG.port,
+  user: DB_CONFIG.user,
+  password: DB_CONFIG.password,
+  allowPublicKeyRetrieval: true,
+  multipleStatements: true
+});
+  
   if (DB_NAME === "smarttrack_documento") {
     await rootConn.query("CREATE DATABASE IF NOT EXISTS smarttrack_documento CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
   }
-  await rootConn.query(`USE \`${DB_NAME}\``);
+await rootConn.query(`USE \`${DB_NAME}\``);
 
-  const [tablasExistentes] = await rootConn.query(`SHOW TABLES FROM \`${DB_NAME}\``);
+const [tablasExistentes] = await rootConn.query(`SHOW TABLES FROM \`${DB_NAME}\``);
   if (!tablasExistentes.length) {
     console.log("Creando tablas iniciales desde db.sql...");
     let sqlScript = fs.readFileSync(path.join(__dirname, "db.sql"), "utf8");
