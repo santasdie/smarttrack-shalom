@@ -1,3 +1,4 @@
+
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
@@ -201,21 +202,21 @@ const cobrar = async (c, idEnvio, ciudad, kg, monto, tipoPago) => {
 // 3. MIGRACIÓN SEGURA Y DATOS DE PRUEBA
 // ==========================================
 async function initDatabase() {
- const rootConn = await mysql.createConnection({
-  host: DB_CONFIG.host,
-  port: DB_CONFIG.port,
-  user: DB_CONFIG.user,
-  password: DB_CONFIG.password,
-  allowPublicKeyRetrieval: true,
-  multipleStatements: true
-});
-  
+  const rootConn = await mysql.createConnection({
+    host: DB_CONFIG.host,
+    port: DB_CONFIG.port,
+    user: DB_CONFIG.user,
+    password: DB_CONFIG.password,
+    allowPublicKeyRetrieval: true,
+    multipleStatements: true
+  });
+
   if (DB_NAME === "smarttrack_documento") {
     await rootConn.query("CREATE DATABASE IF NOT EXISTS smarttrack_documento CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
   }
-await rootConn.query(`USE \`${DB_NAME}\``);
+  await rootConn.query(`USE \`${DB_NAME}\``);
 
-const [tablasExistentes] = await rootConn.query(`SHOW TABLES FROM \`${DB_NAME}\``);
+  const [tablasExistentes] = await rootConn.query(`SHOW TABLES FROM \`${DB_NAME}\``);
   if (!tablasExistentes.length) {
     console.log("Creando tablas iniciales desde db.sql...");
     let sqlScript = fs.readFileSync(path.join(__dirname, "db.sql"), "utf8");
@@ -347,7 +348,7 @@ async function seedDemoOrders() {
 }
 
 // ==========================================
-// 4. RUTAS DE AUTENTICACIÓN Y REGISTRO CLIENTE
+// 4. RUTAS DE AUTENTICACIÓN, REGISTRO Y PERFIL CLIENTE
 // ==========================================
 
 app.post("/api/registro", h(async q => {
@@ -442,6 +443,37 @@ app.post("/api/login", h(async q => {
 app.post("/api/logout", h(async q => {
   ses.delete(q.headers.authorization);
   return { ok: true };
+}));
+
+app.put("/api/perfil", h(async q => {
+  const u = auth(q, "cliente");
+  const emailClean = String(q.body.email || "").trim().toLowerCase();
+  const celClean = String(q.body.cel || "").trim();
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailClean)) {
+    throw fallo("Debes ingresar un correo electrónico válido.");
+  }
+  if (!/^9\d{8}$/.test(celClean)) {
+    throw fallo("El celular debe tener 9 dígitos numéricos y empezar con 9.");
+  }
+
+  return tx(async c => {
+    const [[dup]] = await c.query(
+      "SELECT idCliente FROM Cliente WHERE correo=? AND idCliente<>? LIMIT 1",
+      [emailClean, u.id]
+    );
+    if (dup) throw fallo("Ese correo electrónico ya está siendo usado por otra cuenta.");
+
+    await c.query(
+      "UPDATE Cliente SET correo=?, telefono=? WHERE idCliente=?",
+      [emailClean, celClean, u.id]
+    );
+
+    u.email = emailClean;
+    u.cel = celClean;
+    await log(c, q, u, `actualización de perfil (${emailClean})`, u.id);
+    return { ok: true, user: u };
+  });
 }));
 
 // ==========================================
