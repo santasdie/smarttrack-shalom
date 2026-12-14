@@ -289,14 +289,18 @@ function publicView() {
         <button data-act="nav" data-v="tarifas">🧮 Calcular tarifa</button>
         <button data-act="nav" data-v="agencias">🏢 Agencias y destinos</button>
         <button data-act="nav" data-v="faq">❓ Preguntas frecuentes</button>
+        <button data-act="abrirBot">💬 Asistente FAQ</button>
       </aside>
       <div>
         <section class="hero">
           <h1>Envía rápido y sin colas en agencia</h1>
           <p class="m" style="font-size:16px;max-width:48ch;margin-bottom:18px">Crea tu cuenta de cliente, cotiza automáticamente según dimensiones y genera tu código QR de atención rápida.</p>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn p" data-act="nav" data-v="cuenta">Ingresar o Crear Cuenta</button>
+            ${!S.user
+              ? `<button class="btn p" data-act="nav" data-v="cuenta">Ingresar o Crear Cuenta</button>`
+              : `<button class="btn p" data-act="nav" data-v="cuenta">Ir a Mi Panel (${esc(S.user.name.split(" ")[0])})</button>`}
             <button class="btn" data-act="nav" data-v="rastrea">Rastrear un código</button>
+            <button class="btn" data-act="abrirBot">💬 Asistente FAQ</button>
           </div>
         </section>
         <div class="tiles">
@@ -443,12 +447,9 @@ function clientView() {
 
   if (S.tab === "mine") {
     body = `<div class="f">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-        <div>
-          <h2>Mis pedidos (${mine.length})</h2>
-          <p class="m" style="margin:0">Consulta tus códigos de seguimiento, tarifas, dimensiones e historial de movimientos.</p>
-        </div>
-        <button class="btn p" data-act="tab" data-v="new">+ Nuevo pre-registro</button>
+      <div>
+        <h2>Mis pedidos (${mine.length})</h2>
+        <p class="m" style="margin:0">Consulta tus códigos de seguimiento, tarifas, dimensiones e historial de movimientos.</p>
       </div>
 
       ${S.trackModal ? renderModalRastreo(S.trackModal) : ""}
@@ -562,6 +563,7 @@ function clientView() {
         ${qrSvg(S.last, 170)}
         <p class="m" style="margin:0">Guarda este código para rastrear tu paquete o presentarlo en agencia sin hacer colas.</p>
         <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+          <button class="btn navy" data-act="rastrearCodigo" data-code="${esc(S.last)}">Rastrear código ahora</button>
           <button class="btn p" data-act="tab" data-v="mine">Ver en Mis Pedidos</button>
           <button class="btn" data-act="newo">Registrar otro envío</button>
         </div>
@@ -569,14 +571,26 @@ function clientView() {
     }
   } else if (S.tab === "perfil") {
     const totalGastado = mine.reduce((acc, o) => acc + o.pagado, 0);
+    const celActual = S.user.cel || (mine[0] && mine[0].cel) || "";
+    const dniActual = S.user.dni || (mine[0] && mine[0].dni) || "";
     body = `<div class="card f" style="max-width:560px">
       <h2>Mi Perfil de Cliente</h2>
       <div class="kv"><span>Nombre completo</span><b>${esc(S.user.name)}</b></div>
-      <div class="kv"><span>Correo electrónico</span><b>${esc(S.user.email)}</b></div>
-      <div class="kv"><span>DNI registrado</span><b>${esc(S.user.dni || (mine[0] && mine[0].dni) || "Se completará en tu primer envío")}</b></div>
-      <div class="kv"><span>Celular</span><b>${esc(S.user.cel || (mine[0] && mine[0].cel) || "No registrado")}</b></div>
+      <div class="kv"><span>DNI registrado</span><b>${esc(dniActual || "Se completará en tu primer envío")}</b></div>
       <div class="kv"><span>Total de envíos realizados</span><b>${mine.length}</b></div>
       <div class="kv"><span>Monto acumulado en fletes</span><b>S/ ${fm(totalGastado)}</b></div>
+
+      <hr style="border:0;border-top:1px solid var(--line);margin:4px 0">
+      <h3>Editar datos de contacto</h3>
+      <div>
+        <label for="prof-email">Correo electrónico *</label>
+        <input id="prof-email" type="email" value="${esc(S.user.email)}">
+      </div>
+      <div>
+        <label for="prof-cel">Celular (9 dígitos) *</label>
+        <input id="prof-cel" inputmode="numeric" maxlength="9" value="${esc(celActual)}">
+      </div>
+      <button class="btn p" data-act="guardarPerfil">Guardar cambios de perfil</button>
     </div>`;
   }
 
@@ -1181,6 +1195,7 @@ const SOLO_ENTERO_MAX = id => ({
   "f-dni": 8,
   "reg-cel": 9,
   "f-cel": 9,
+  "prof-cel": 9,
   "f-doc": S.form.tdoc === "CE" ? 12 : 8
 })[id];
 const SOLO_DECIMAL_IDS = ["f-peso", "f-l", "f-a", "f-h", "f-val", "tp", "tl", "ta", "th", "bal", "mp"];
@@ -1293,7 +1308,9 @@ document.addEventListener("click", e => {
 });
 
 async function handleAction(act, t) {
-  if (act === "nav") {
+  if (act === "abrirBot") {
+    window.toggleShalomBot(true);
+  } else if (act === "nav") {
     S.page = t.dataset.v;
     render();
     window.scrollTo(0, 0);
@@ -1369,6 +1386,17 @@ async function handleAction(act, t) {
     if (!code) { resBox.innerHTML = `<div class="msg wr">Ingresa un código de seguimiento.</div>`; return; }
     const data = await api("rastreo/" + encodeURIComponent(code));
     resBox.innerHTML = data.code ? renderModalRastreo(data) : `<div class="msg bad">No se encontró ningún envío con el código <b>${esc(code)}</b>.</div>`;
+  } else if (act === "rastrearCodigo") {
+    const code = (t.dataset.code || "").trim().toUpperCase();
+    S.page = "rastrea";
+    render();
+    const inputEl = document.getElementById("tk");
+    if (inputEl) inputEl.value = code;
+    const data = await api("rastreo/" + encodeURIComponent(code));
+    const resBox = document.getElementById("tr");
+    if (resBox) {
+      resBox.innerHTML = data.code ? renderModalRastreo(data) : `<div class="msg bad">No se encontró ningún envío con el código <b>${esc(code)}</b>.</div>`;
+    }
   } else if (act === "verHistorial") {
     const data = await api("rastreo/" + encodeURIComponent(t.dataset.code));
     S.trackModal = data;
@@ -1396,6 +1424,21 @@ async function handleAction(act, t) {
   } else if (act === "newo") {
     S.form = blankForm();
     S.step = 1;
+    render();
+  } else if (act === "guardarPerfil") {
+    const email = document.getElementById("prof-email").value.trim();
+    const cel = document.getElementById("prof-cel").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      alert("Ingresa un correo electrónico válido.");
+      return;
+    }
+    if (!/^9\d{8}$/.test(cel)) {
+      alert("Ingresa un celular válido de 9 dígitos que empiece con 9.");
+      return;
+    }
+    const res = await api("perfil", { email, cel }, "PUT");
+    S.user = res.user;
+    toast("Perfil actualizado correctamente en MySQL");
     render();
   } else if (act === "wtab") {
     S.workerTab = t.dataset.v;
@@ -1458,6 +1501,65 @@ async function handleAction(act, t) {
     toast("Generando archivo Excel desde MySQL...");
   }
 }
+
+// ==========================================
+// 12. CHATBOT BÁSICO DE PREGUNTAS FRECUENTES
+// ==========================================
+(function initShalomBot() {
+  const style = document.createElement("style");
+  style.textContent = `
+    #st-bot-fab{position:fixed;bottom:20px;left:20px;z-index:998;background:var(--red);color:#fff;border:0;border-radius:99px;padding:11px 16px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+    #st-bot-fab:hover{background:var(--red-dark)}
+    #st-bot-win{position:fixed;bottom:74px;left:20px;width:320px;max-width:90vw;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.22);z-index:999;display:none;flex-direction:column;overflow:hidden}
+    #st-bot-hd{background:var(--navy);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+    #st-bot-hd button{background:none;border:0;color:#fff;font-size:16px;cursor:pointer}
+    #st-bot-body{padding:12px;max-height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;background:var(--sf2);font-size:13.5px}
+    .st-b-msg{background:#fff;border:1px solid var(--line);padding:9px 11px;border-radius:10px;align-self:flex-start;max-width:90%}
+    .st-u-msg{background:var(--red);color:#fff;padding:8px 11px;border-radius:10px;align-self:flex-end;max-width:85%}
+    #st-bot-qs{padding:10px;background:#fff;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;max-height:150px;overflow-y:auto}
+    .st-q-btn{text-align:left;background:var(--sf-red);color:var(--red-dark);border:1px solid #fecaca;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+  `;
+  document.head.appendChild(style);
+
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <button id="st-bot-fab" type="button">💬 Chatbot FAQ</button>
+    <div id="st-bot-win">
+      <div id="st-bot-hd">
+        <span>🤖 Asistente SmartTrack</span>
+        <button id="st-bot-x" type="button">✕</button>
+      </div>
+      <div id="st-bot-body">
+        <div class="st-b-msg">¡Hola! Elige una pregunta frecuente para responderte al instante:</div>
+      </div>
+      <div id="st-bot-qs"></div>
+    </div>
+  `;
+  document.body.appendChild(wrap);
+
+  const win = document.getElementById("st-bot-win");
+  window.toggleShalomBot = (forceOpen = null) => {
+    win.style.display = forceOpen === true ? "flex" : (win.style.display === "flex" ? "none" : "flex");
+  };
+
+  document.getElementById("st-bot-fab").onclick = () => window.toggleShalomBot();
+  document.getElementById("st-bot-x").onclick = () => window.toggleShalomBot(false);
+
+  const bodyEl = document.getElementById("st-bot-body");
+  const qsEl = document.getElementById("st-bot-qs");
+  FAQS.forEach(item => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "st-q-btn";
+    btn.textContent = item.q;
+    btn.onclick = () => {
+      bodyEl.innerHTML += `<div class="st-u-msg">${esc(item.q)}</div>`;
+      bodyEl.innerHTML += `<div class="st-b-msg">${esc(item.a)}</div>`;
+      bodyEl.scrollTop = bodyEl.scrollHeight;
+    };
+    qsEl.appendChild(btn);
+  });
+})();
 
 render();
 </script>
