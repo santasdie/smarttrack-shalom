@@ -1,4 +1,3 @@
-
 const fs = require("fs");
 const path = require("path");
 const express = require("express");
@@ -10,12 +9,13 @@ const XLSX = require("xlsx");
 // ==========================================
 // 1. CONFIGURACIÓN DE CONEXIÓN A MYSQL
 // ==========================================
+const DB_NAME = process.env.DB_NAME || "smarttrack_documento";
 const DB_CONFIG = {
   host: process.env.DB_HOST || "localhost",
   port: process.env.DB_PORT || 3306,
   user: process.env.DB_USER || "root",
   password: process.env.DB_PASSWORD || "",
-  database: "smarttrack_documento"
+  database: DB_NAME
 };
 
 const app = express();
@@ -26,7 +26,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const CIUDADES = ["Arequipa", "Tacna", "Moquegua", "Lima", "Cusco"];
-const TARIFA_KG = 3; // Fórmula original: S/ 3.00 por kg facturable
+const TARIFA_KG = 3;
 
 const EST_LABEL = {
   PRE_REGISTRADO: "Pre-registrado",
@@ -208,13 +208,21 @@ async function initDatabase() {
     multipleStatements: true
   });
 
-  const [dbs] = await rootConn.query("SHOW DATABASES LIKE 'smarttrack_documento'");
-  if (!dbs.length) {
-    console.log("Creando base de datos inicial desde db.sql...");
-    const sqlScript = fs.readFileSync(path.join(__dirname, "db.sql"), "utf8");
+  if (DB_NAME === "smarttrack_documento") {
+    await rootConn.query("CREATE DATABASE IF NOT EXISTS smarttrack_documento CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+  }
+  await rootConn.query(`USE \`${DB_NAME}\``);
+
+  const [tablasExistentes] = await rootConn.query(`SHOW TABLES FROM \`${DB_NAME}\``);
+  if (!tablasExistentes.length) {
+    console.log("Creando tablas iniciales desde db.sql...");
+    let sqlScript = fs.readFileSync(path.join(__dirname, "db.sql"), "utf8");
+    sqlScript = sqlScript
+      .replace(/DROP DATABASE[\s\S]*?;/gi, "")
+      .replace(/CREATE DATABASE[\s\S]*?;/gi, "")
+      .replace(/USE\s+smarttrack_documento\s*;/gi, "");
     await rootConn.query(sqlScript);
   }
-  await rootConn.query("USE smarttrack_documento");
 
   const alterCols = [
     "Cliente ADD claveHash VARCHAR(255) NULL",
@@ -743,23 +751,26 @@ app.get("/api/admin/db/meta", h(async q => {
   const [tablas] = await db.query(
     `SELECT TABLE_NAME nombre, TABLE_ROWS filasAprox, TABLE_COMMENT comentario
      FROM INFORMATION_SCHEMA.TABLES
-     WHERE TABLE_SCHEMA = 'smarttrack_documento'
-     ORDER BY TABLE_NAME`
+     WHERE TABLE_SCHEMA = ?
+     ORDER BY TABLE_NAME`,
+    [DB_NAME]
   );
 
   const [columnas] = await db.query(
     `SELECT TABLE_NAME tabla, COLUMN_NAME columna, COLUMN_TYPE tipo, IS_NULLABLE nulo, COLUMN_KEY llave
      FROM INFORMATION_SCHEMA.COLUMNS
-     WHERE TABLE_SCHEMA = 'smarttrack_documento'
-     ORDER BY TABLE_NAME, ORDINAL_POSITION`
+     WHERE TABLE_SCHEMA = ?
+     ORDER BY TABLE_NAME, ORDINAL_POSITION`,
+    [DB_NAME]
   );
 
   const [relaciones] = await db.query(
     `SELECT TABLE_NAME tablaOrigen, COLUMN_NAME columnaOrigen,
             REFERENCED_TABLE_NAME tablaDestino, REFERENCED_COLUMN_NAME columnaDestino
      FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-     WHERE TABLE_SCHEMA = 'smarttrack_documento' AND REFERENCED_TABLE_NAME IS NOT NULL
-     ORDER BY TABLE_NAME`
+     WHERE TABLE_SCHEMA = ? AND REFERENCED_TABLE_NAME IS NOT NULL
+     ORDER BY TABLE_NAME`,
+    [DB_NAME]
   );
 
   return { tablas, columnas, relaciones };
@@ -769,8 +780,8 @@ app.get("/api/admin/db/tabla/:nombre", h(async q => {
   auth(q, "supervisor");
   const tabla = String(q.params.nombre || "");
   const [validas] = await db.query(
-    "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = 'smarttrack_documento' AND TABLE_NAME = ?",
-    [tabla]
+    "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?",
+    [DB_NAME, tabla]
   );
   if (!validas.length) throw fallo("La tabla solicitada no existe.", 404);
 
