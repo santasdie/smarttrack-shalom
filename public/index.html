@@ -1,0 +1,1465 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SmartTrack Shalom · Gestión Logística</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#ee2a2f;--red-dark:#c4161d;--navy:#0b2239;--sky:#dff2f7;
+  --bg:#f4f6f9;--sf:#ffffff;--sf2:#f8fafc;--sf-red:#fdecec;
+  --ink:#0b2239;--mute:#5d6776;--line:#e2e8f0;
+  --bad:#9f1239;--badb:#ffe4e8;--ok:#146c43;--okb:#dcf3e6;--wr:#854d0e;--wrb:#fef3c7;--info:#1d4ed8;--infob:#dbeafe;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Schibsted Grotesk",system-ui,Arial,sans-serif}
+h1,h2,h3,h4{margin:0;line-height:1.2;letter-spacing:-.01em}
+h1{font-size:28px;font-weight:800}h2{font-size:21px;font-weight:800}h3{font-size:17px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 5vw;background:var(--red);color:#fff;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.logo{font-size:26px;font-weight:800;font-style:italic;letter-spacing:-.02em}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav button{background:none;border:0;border-bottom:3px solid transparent;color:#fff;font-weight:600;padding:8px 12px;cursor:pointer;opacity:.9}
+.nav button:hover,.nav button[aria-current="page"]{border-color:#fff;opacity:1}
+.bar .btn-top{background:#fff;color:var(--red-dark);border:0;min-height:38px;padding:0 16px;border-radius:8px;font-weight:700;cursor:pointer}
+.bar .btn-out{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);min-height:38px;padding:0 14px;border-radius:8px;font-weight:600;cursor:pointer}
+
+.wrap{max-width:1240px;margin:0 auto;padding:20px}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:0 1px 3px rgba(11,34,57,.04)}
+.btn{min-height:42px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--sf);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+.btn:hover:not(:disabled){background:var(--sf2)}
+.btn.p{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.p:hover:not(:disabled){background:var(--red-dark)}
+.btn.navy{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 0 4px}
+input,select,textarea{width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--sf)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--red);border-color:transparent}
+.f{display:flex;flex-direction:column;gap:14px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--sf-red);color:var(--red-dark)}
+.pill.ok{background:var(--okb);color:var(--ok)}
+.pill.bad{background:var(--badb);color:var(--bad)}
+.pill.wr{background:var(--wrb);color:var(--wr)}
+.pill.info{background:var(--infob);color:var(--info)}
+
+.msg{padding:10px 14px;border-radius:10px;font-size:14px;font-weight:500}
+.msg.bad{background:var(--badb);color:var(--bad)}
+.msg.wr{background:var(--wrb);color:var(--wr)}
+.msg.ok{background:var(--okb);color:var(--ok)}
+
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv span:first-child{color:var(--mute)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;background:var(--sf2);padding:5px;border-radius:12px;border:1px solid var(--line)}
+.seg button{min-height:38px;border:0;border-radius:8px;background:transparent;font-weight:600;cursor:pointer;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--sf);box-shadow:0 1px 4px rgba(0,0,0,.08);color:var(--red-dark)}
+
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px}
+.cols{display:grid;grid-template-columns:1.25fr 0.95fr;gap:18px;align-items:start}
+
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--sf)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{background:var(--sf2);font-weight:700;color:var(--mute);white-space:nowrap}
+tr.clickable{cursor:pointer}
+tr.clickable:hover{background:#f8fafc}
+tr.selected{background:var(--sf-red)}
+
+.code{font-size:26px;font-weight:800;letter-spacing:.02em;color:var(--navy)}
+.login{max-width:460px;margin:4vh auto 0}
+.m{color:var(--mute);font-size:13.5px}
+
+.home{display:grid;grid-template-columns:220px 1fr;gap:20px}
+.side{display:flex;flex-direction:column;background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:8px}
+.side button{text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 12px;font-weight:600;color:var(--ink);cursor:pointer}
+.side button:last-child{border-bottom:0}
+.side button:hover{color:var(--red)}
+.hero{background:var(--sky);border-radius:20px;padding:36px 32px}
+.hero h1{font-size:clamp(28px,4vw,44px);max-width:16ch;margin-bottom:10px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.tile{border:0;border-radius:16px;padding:22px 18px;min-height:140px;text-align:left;color:#fff;background:var(--red-dark);cursor:pointer;font-size:14px}
+.tile b{display:block;font-size:20px;margin-bottom:6px}
+.tile:nth-child(2){background:var(--navy)}
+.tile:nth-child(3){background:#1e3a5f}
+
+.timeline{border-left:3px solid var(--red);margin-left:10px;padding-left:18px;display:flex;flex-direction:column;gap:14px}
+.tl-item{position:relative}
+.tl-item::before{content:"";position:absolute;left:-25px;top:4px;width:11px;height:11px;border-radius:50%;background:var(--red);border:2px solid #fff}
+
+.bar-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13px}
+.bar-track{flex:1;height:14px;background:var(--sf2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar-fill{height:100%;background:var(--red);border-radius:99px;transition:width .3s}
+
+.toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:999;animation:fadein .2s}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+@media (max-width:900px){
+  .cols,.home,.tiles,.g4{grid-template-columns:1fr}
+  .g2,.g3{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast-box"></div>
+
+<script>
+// ==========================================
+// 1. CONSTANTES Y FÓRMULA ORIGINAL INTACTA
+// ==========================================
+const TARIFA = 3; // S/ 3.00 por kg facturable (idéntico al original)
+const TOL = 0.5;  // Tolerancia de balanza ±0.50 kg
+const CIUDADES = ["Arequipa", "Tacna", "Moquegua", "Lima", "Cusco"];
+const PROHIB = /arma|explosiv|droga|gasolina|inflamable|municion|munición|pirotec/i;
+
+const FAQS = [
+  { q: "¿Cómo se calcula el costo de mi envío?", a: "Se calcula comparando el peso real (en balanza) con el peso volumétrico (Largo × Ancho × Alto ÷ 5000). Se toma el mayor de ambos como peso facturable y se multiplica por la tarifa vigente (S/ 3,00 por kg)." },
+  { q: "¿Qué artículos están prohibidos para enviar?", a: "Por seguridad y normativa vigente no se admiten armas, municiones, explosivos, pirotécnicos, drogas, gasolina ni sustancias inflamables o corrosivas." },
+  { q: "¿Cómo funciona el pre-registro web y el código QR?", a: "Al pre-registrar tu envío en línea obtienes un código único (ej. SH-482901) y su QR. Al llegar a la agencia, solo muestras ese código en el counter para agilizar la admisión sin hacer colas." },
+  { q: "¿Qué pasa si el peso en agencia difiere de lo que declaré?", a: "Existe una tolerancia de ±0,50 kg. Si el paquete pesa más de lo declarado superando la tolerancia, el asesor te informará la diferencia para recotizar antes de admitirlo." },
+  { q: "¿Cuáles son los horarios y agencias disponibles?", a: "Nuestro punto de origen principal es Agencia Ilo y realizamos envíos diarios hacia Arequipa, Tacna, Moquegua, Lima y Cusco. Atención de lunes a sábado de 08:00 a 20:00." }
+];
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fm = n => Number(n || 0).toFixed(2).replace(".", ",");
+const num = v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) || n < 0 ? 0 : n; };
+
+function toast(msg) {
+  const box = document.getElementById("toast-box");
+  box.innerHTML = `<div class="toast">${esc(msg)}</div>`;
+  setTimeout(() => { if (box.firstChild) box.innerHTML = ""; }, 3500);
+}
+
+// ==========================================
+// 2. ESTADO GLOBAL DE LA APLICACIÓN
+// ==========================================
+const S = {
+  user: null,
+  token: localStorage.getItem("st_token") || "",
+  page: "inicio",
+  role: "cliente",
+  authMode: "login",
+  err: "",
+  orders: [],
+  log: [],
+  personas: { clientes: [], trabajadores: [] },
+  dbMeta: null,
+  dbTablaSel: "Envio",
+  dbRows: [],
+  tab: "mine",
+  step: 1,
+  last: "",
+  trackModal: null,
+  form: blankForm(),
+  pubCot: { p: "", l: "", a: "", h: "" },
+  sel: "",
+  bal: "",
+  recot: false,
+  filtros: { q: "", estado: "ALL", dest: "ALL", pesoMin: "", pesoMax: "", tarifaMin: "", fecha: "" },
+  paginaActual: 1,
+  porPagina: 8,
+  workerTab: "pedidos",
+  superTab: "dashboard"
+};
+
+function blankForm() {
+  return {
+    dni: "", cel: "", con: "", tdoc: "DNI", doc: "", dest: "",
+    serv: "agencia", dir: "", cont: "", peso: "", l: "", a: "", h: "",
+    val: "", com: "", foto: "", acepta: false
+  };
+}
+
+// ==========================================
+// 3. CONEXIÓN REAL A LA API BACKEND (MYSQL)
+// ==========================================
+async function api(url, body = null, method = null) {
+  const opts = {
+    method: method || (body ? "POST" : "GET"),
+    headers: { "Content-Type": "application/json" }
+  };
+  if (S.token) opts.headers["Authorization"] = S.token;
+  if (body) opts.body = JSON.stringify(body);
+
+  const res = await fetch("/api/" + url, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && S.user) {
+      S.user = null;
+      S.token = "";
+      localStorage.removeItem("st_token");
+    }
+    throw new Error(data.error || "Error de comunicación con el servidor");
+  }
+  return data;
+}
+
+async function loadData() {
+  if (!S.user) return;
+  S.orders = await api("envios");
+  if (S.user.role === "trabajador" || S.user.role === "supervisor") {
+    S.personas = await api("personas");
+  }
+  if (S.user.role === "supervisor") {
+    S.log = await api("bitacora");
+    if (!S.dbMeta) {
+      S.dbMeta = await api("admin/db/meta");
+      if (S.dbMeta.tablas.length) {
+        await cargarTablaBD(S.dbTablaSel);
+      }
+    }
+  }
+}
+
+async function cargarTablaBD(nombre) {
+  S.dbTablaSel = nombre;
+  const res = await api(`admin/db/tabla/${encodeURIComponent(nombre)}`);
+  S.dbRows = res.registros || [];
+}
+
+// ==========================================
+// 4. COMPONENTES VISUALES REUTILIZABLES
+// ==========================================
+function qrSvg(code, px) {
+  let x = 0;
+  for (const ch of code) x = (x * 31 + ch.charCodeAt(0)) % 1000003;
+  let r = "";
+  const n = 11;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      x = (x * 1103515245 + 12345) % 2147483648;
+      const fd = (i < 3 && j < 3) || (i < 3 && j > 7) || (i > 7 && j < 3);
+      if (fd ? !((i === 1 || j === 1 || i === 9 || j === 9) && !(i === 1 && j === 1) && false) : ((x >> 8) % 2)) {
+        r += `<rect x="${j}" y="${i}" width="1" height="1"/>`;
+      }
+    }
+  }
+  return `<svg viewBox="-1 -1 ${n + 2} ${n + 2}" width="${px}" height="${px}" role="img" aria-label="QR ${esc(code)}" style="background:#fff;border-radius:8px;border:1px solid var(--line)"><g fill="#0b2239" shape-rendering="crispEdges">${r}</g></svg>`;
+}
+
+function pill(e) {
+  const cls = e === "Admitido" || e === "Entregado" ? "ok"
+    : e === "Observado" ? "bad"
+    : e === "En tránsito" ? "info" : "wr";
+  return `<span class="pill ${cls}">${esc(e)}</span>`;
+}
+
+const NAV = [
+  ["inicio", "Inicio"],
+  ["rastrea", "Rastrea tu envío"],
+  ["tarifas", "Cotizador de tarifas"],
+  ["agencias", "Agencias"],
+  ["faq", "Preguntas frecuentes"]
+];
+
+function headerHtml(sub) {
+  return `<header class="bar">
+    <div><span class="logo">SHALOM</span> <span style="font-size:13px;opacity:.9">· ${esc(sub)}</span></div>
+    <nav class="nav">
+      ${NAV.map(([k, t]) => `<button data-act="nav" data-v="${k}"${S.page === k ? ' aria-current="page"' : ""}>${t}</button>`).join("")}
+    </nav>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn-top" data-act="nav" data-v="cuenta">${S.user ? `Mi Panel (${esc(S.user.name.split(" ")[0])})` : "Iniciar sesión"}</button>
+      ${S.user ? `<button class="btn-out" data-act="logout">Cerrar sesión</button>` : ""}
+    </div>
+  </header>`;
+}
+
+// ==========================================
+// 5. VISTAS PÚBLICAS (INICIO, RASTREO, TARIFAS EN VIVO, AGENCIAS, FAQ)
+// ==========================================
+function publicView() {
+  const p = S.page;
+  let content = "";
+
+  if (p === "inicio") {
+    content = `<div class="home">
+      <aside class="side">
+        <button data-act="nav" data-v="cuenta">📦 Pre-registrar envío</button>
+        <button data-act="nav" data-v="rastrea">🔍 Rastrear paquete</button>
+        <button data-act="nav" data-v="tarifas">🧮 Calcular tarifa</button>
+        <button data-act="nav" data-v="agencias">🏢 Agencias y destinos</button>
+        <button data-act="nav" data-v="faq">❓ Preguntas frecuentes</button>
+      </aside>
+      <div>
+        <section class="hero">
+          <h1>Envía rápido y sin colas en agencia</h1>
+          <p class="m" style="font-size:16px;max-width:48ch;margin-bottom:18px">Crea tu cuenta de cliente, cotiza automáticamente según dimensiones y genera tu código QR de atención rápida.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn p" data-act="nav" data-v="cuenta">Ingresar o Crear Cuenta</button>
+            <button class="btn" data-act="nav" data-v="rastrea">Rastrear un código</button>
+          </div>
+        </section>
+        <div class="tiles">
+          <button class="tile" data-act="nav" data-v="rastrea"><b>Rastreo en tiempo real</b>Consulta el estado actual y todo el historial de movimientos con tu código SH.</button>
+          <button class="tile" data-act="nav" data-v="tarifas"><b>Tarifa automática</b>Ingresa peso y medidas (cm) para obtener el costo exacto al instante.</button>
+          <button class="tile" data-act="nav" data-v="faq"><b>Preguntas frecuentes</b>Resuelve tus dudas sobre envíos, pesos, pagos y mercancía permitida.</button>
+        </div>
+      </div>
+    </div>`;
+  } else if (p === "rastrea") {
+    content = `<div class="card f" style="max-width:640px;margin:0 auto">
+      <h2>Rastrea tu envío</h2>
+      <p class="m" style="margin:0">Ingresa tu código de seguimiento (ejemplo: <b>SH-482901</b>) para ver su ubicación e historial.</p>
+      <div style="display:flex;gap:10px">
+        <input id="tk" placeholder="SH-482901" style="text-transform:uppercase">
+        <button class="btn p" data-act="track">Rastrear</button>
+      </div>
+      <div id="tr"></div>
+    </div>`;
+  } else if (p === "tarifas") {
+    const k = calcularTarifa(S.pubCot.p, S.pubCot.l, S.pubCot.a, S.pubCot.h);
+    content = `<div class="card f" style="max-width:620px;margin:0 auto">
+      <h2>Calculadora automática de tarifas</h2>
+      <p class="m" style="margin:0">Ingresa el peso y las dimensiones de tu paquete. El cálculo se actualiza automáticamente.</p>
+      <div class="g2">
+        <div><label for="tp">Peso real (kg)</label><input id="tp" data-pubcot="p" inputmode="decimal" placeholder="Ej. 2.5" value="${esc(S.pubCot.p)}"></div>
+        <div><label for="tl">Largo (cm)</label><input id="tl" data-pubcot="l" inputmode="decimal" placeholder="Ej. 30" value="${esc(S.pubCot.l)}"></div>
+        <div><label for="ta">Ancho (cm)</label><input id="ta" data-pubcot="a" inputmode="decimal" placeholder="Ej. 20" value="${esc(S.pubCot.a)}"></div>
+        <div><label for="th">Alto (cm)</label><input id="th" data-pubcot="h" inputmode="decimal" placeholder="Ej. 15" value="${esc(S.pubCot.h)}"></div>
+      </div>
+      <div id="pub-cot-res" class="card" style="background:var(--sf2)">
+        ${renderResultadoTarifa(k)}
+      </div>
+    </div>`;
+  } else if (p === "agencias") {
+    content = `<div class="card f" style="max-width:620px;margin:0 auto">
+      <h2>Agencias y cobertura</h2>
+      <p class="m" style="margin:0">Horario general de atención: Lunes a Sábado de 08:00 a 20:00 hrs.</p>
+      <div>
+        <div class="kv"><b>Agencia Ilo (Origen Principal)</b><span class="pill ok">Activa</span></div>
+        ${CIUDADES.map(c => `<div class="kv"><b>Agencia ${c}</b><span class="m">Destino habilitado</span></div>`).join("")}
+      </div>
+    </div>`;
+  } else if (p === "faq") {
+    content = `<div class="card f" style="max-width:760px;margin:0 auto">
+      <h2>Preguntas Frecuentes (FAQ)</h2>
+      <p class="m" style="margin:0">Información rápida sobre nuestro servicio de encomiendas y pre-registro.</p>
+      <div class="f">
+        ${FAQS.map((item, idx) => `<details class="card" style="padding:14px" ${idx === 0 ? "open" : ""}>
+          <summary style="font-weight:700;cursor:pointer">${esc(item.q)}</summary>
+          <p class="m" style="margin:10px 0 0;color:var(--ink)">${esc(item.a)}</p>
+        </details>`).join("")}
+      </div>
+    </div>`;
+  }
+
+  return headerHtml("Envíos y encomiendas") + `<main class="wrap">${content}</main>`;
+}
+
+function calcularTarifa(peso, l, a, h) {
+  const real = num(peso);
+  const largo = num(l);
+  const ancho = num(a);
+  const alto = num(h);
+  const vol = (largo * ancho * alto) / 5000;
+  const fact = Math.max(real, vol);
+  const tot = fact * TARIFA;
+  return { real, vol, fact, tot };
+}
+
+function renderResultadoTarifa(k) {
+  if (k.fact <= 0) {
+    return `<span class="m">Ingresa el peso o las dimensiones (largo, ancho, alto) para calcular la tarifa al instante.</span>`;
+  }
+  return `
+    <div class="kv"><span>Peso real ingresado</span><b>${fm(k.real)} kg</b></div>
+    <div class="kv"><span>Peso volumétrico (L × A × H ÷ 5000)</span><b>${fm(k.vol)} kg</b></div>
+    <div class="kv"><span>Peso facturable (el mayor)</span><b>${fm(k.fact)} kg</b></div>
+    <div class="kv" style="border-bottom:0;padding-bottom:0">
+      <span style="font-weight:700;color:var(--ink)">Tarifa estimada (S/ ${fm(TARIFA)} × kg)</span>
+      <b style="font-size:22px;color:var(--red-dark)">S/ ${fm(k.tot)}</b>
+    </div>
+  `;
+}
+
+// ==========================================
+// 6. VISTA DE LOGIN Y REGISTRO EXCLUSIVO DE CLIENTE
+// ==========================================
+function loginView() {
+  const isClient = S.role === "cliente";
+  const isReg = isClient && S.authMode === "register";
+
+  const demos = {
+    cliente: ["cliente@shalom.pe", "cliente123"],
+    trabajador: ["asesor@shalom.pe", "asesor123"],
+    supervisor: ["supervisor@shalom.pe", "super123"]
+  };
+
+  return headerHtml("Acceso al sistema") + `<main class="wrap">
+    <div class="login card f">
+      <div>
+        <h1>${isReg ? "Crear cuenta de cliente" : "Iniciar sesión"}</h1>
+        <p class="m" style="margin:4px 0 0">${isReg ? "Regístrate para gestionar y rastrear tus pedidos." : "Selecciona tu tipo de perfil para continuar."}</p>
+      </div>
+
+      <div class="seg" role="group" aria-label="Perfil">
+        <button data-act="role" data-v="cliente" aria-pressed="${S.role === "cliente"}">Cliente</button>
+        <button data-act="role" data-v="trabajador" aria-pressed="${S.role === "trabajador"}">Trabajador</button>
+        <button data-act="role" data-v="supervisor" aria-pressed="${S.role === "supervisor"}">Supervisor</button>
+      </div>
+
+      ${isReg ? `
+        <div><label for="reg-nom">Nombre completo * (solo letras)</label><input id="reg-nom" placeholder="Ej. Juan Pérez López"></div>
+        <div><label for="reg-usr">Correo electrónico *</label><input id="reg-usr" type="email" placeholder="Ej. juan@correo.com"></div>
+        <div class="g2">
+          <div><label for="reg-dni">DNI (opcional, 8 números)</label><input id="reg-dni" inputmode="numeric" maxlength="8" placeholder="8 dígitos"></div>
+          <div><label for="reg-cel">Celular (opcional, 9 números)</label><input id="reg-cel" inputmode="numeric" maxlength="9" placeholder="9XXXXXXXX"></div>
+        </div>
+        <div><label for="reg-pw">Contraseña * (mínimo 6 caracteres)</label><input id="reg-pw" type="password" placeholder="••••••"></div>
+        ${S.err ? `<div class="msg bad" role="alert">${esc(S.err)}</div>` : ""}
+        <button class="btn p" data-act="register">Registrarme y entrar</button>
+        <button class="btn" data-act="authMode" data-v="login">Ya tengo una cuenta · Iniciar sesión</button>
+      ` : `
+        <div><label for="em">Correo electrónico</label><input id="em" type="email" autocomplete="username" placeholder="${demos[S.role][0]}"></div>
+        <div><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="current-password"></div>
+        ${S.err ? `<div class="msg bad" role="alert">${esc(S.err)}</div>` : ""}
+        <button class="btn p" data-act="login">Entrar al sistema</button>
+        ${isClient ? `<button class="btn" data-act="authMode" data-v="register">¿No tienes cuenta? Crear cuenta de cliente</button>` : `<p class="m" style="margin:0;font-size:12.5px">Las cuentas de trabajadores y supervisores son asignadas previamente por administración.</p>`}
+        <div class="msg wr" style="font-size:13px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span>Demo: <b>${demos[S.role][0]}</b> / <b>${demos[S.role][1]}</b></span>
+          <button class="btn sm" data-act="demo">Rellenar</button>
+        </div>
+      `}
+    </div>
+  </main>`;
+}
+
+// ==========================================
+// 7. PANEL DEL CLIENTE (MIS PEDIDOS, RASTREO, NUEVO ENVÍO, PERFIL)
+// ==========================================
+function clientView() {
+  const mine = S.orders;
+  let body = "";
+
+  if (S.tab === "mine") {
+    body = `<div class="f">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+          <h2>Mis pedidos (${mine.length})</h2>
+          <p class="m" style="margin:0">Consulta tus códigos de seguimiento, tarifas, dimensiones e historial de movimientos.</p>
+        </div>
+        <button class="btn p" data-act="tab" data-v="new">+ Nuevo pre-registro</button>
+      </div>
+
+      ${S.trackModal ? renderModalRastreo(S.trackModal) : ""}
+
+      ${mine.length ? `<div class="f">
+        ${mine.map(o => `<div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+          ${qrSvg(o.code, 92)}
+          <div style="flex:1;min-width:240px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <span class="code" style="font-size:21px">${esc(o.code)}</span>
+              ${pill(o.estado)}
+              <span class="m">Registrado: ${esc(o.fecha || "-")}</span>
+            </div>
+            <div style="margin-top:6px;font-size:14px">
+              <b>Destino:</b> ${esc(o.dest)} (${o.serv === "domicilio" ? "Domicilio" : "Agencia"}) ·
+              <b>Consignatario:</b> ${esc(o.con)}
+            </div>
+            <div class="m" style="margin-top:4px">
+              <b>Contenido:</b> ${esc(o.cont)} ·
+              <b>Peso:</b> ${fm(o.peso)} kg ·
+              <b>Dimensiones:</b> ${o.largo}×${o.ancho}×${o.alto} cm ·
+              <b>Tarifa pagada:</b> S/ ${fm(o.pagado)}
+            </div>
+            ${o.ubicacionActual ? `<div class="m" style="margin-top:4px">📍 Última ubicación: <b>${esc(o.ubicacionActual)}</b> (${esc(o.hora || "")})</div>` : ""}
+            ${o.estado === "Observado" ? `<div class="msg bad" style="margin-top:8px">Observación: ${esc(o.obs || "Revisión requerida en agencia")}. Acércate al counter con tu código.</div>` : ""}
+          </div>
+          <div>
+            <button class="btn navy sm" data-act="verHistorial" data-code="${esc(o.code)}">Ver historial y rastreo</button>
+          </div>
+        </div>`).join("")}
+      </div>` : `<div class="card">
+        <h3>Aún no tienes pedidos registrados</h3>
+        <p class="m">Crea tu primer pre-registro para obtener tu código QR y hacer seguimiento en tiempo real.</p>
+        <button class="btn p" data-act="tab" data-v="new">Crear mi primer envío</button>
+      </div>`}
+    </div>`;
+  } else if (S.tab === "new") {
+    const f = S.form;
+    const k = calcularTarifa(f.peso, f.l, f.a, f.h);
+
+    if (S.step === 1) {
+      const inp = (key, lbl, extra = "") => `<div><label for="f-${key}">${lbl}</label><input id="f-${key}" data-f="${key}" value="${esc(f[key])}" ${extra}></div>`;
+      const sel = (key, lbl, opts) => `<div><label for="f-${key}">${lbl}</label><select id="f-${key}" data-f="${key}">${opts.map(([v, n]) => `<option value="${v}"${v === f[key] ? " selected" : ""}>${n}</option>`).join("")}</select></div>`;
+
+      body = `<div class="cols">
+        <div class="card f">
+          <h2>Pre-registra tu envío</h2>
+          <p class="m" style="margin:0">Completa los datos. La tarifa se calcula automáticamente al ingresar peso y medidas.</p>
+          <div class="g2">
+            ${inp("dni", "DNI del remitente * (8 números)", 'inputmode="numeric" maxlength="8" placeholder="8 dígitos"')}
+            ${inp("cel", "Celular de contacto * (9 números)", 'inputmode="numeric" maxlength="9" placeholder="9XXXXXXXX"')}
+          </div>
+          ${inp("con", "Nombre completo del consignatario * (solo letras)", 'placeholder="Solo letras"')}
+          <div class="g2">
+            ${sel("tdoc", "Tipo doc. consignatario *", [["DNI", "DNI (8 dígitos)"], ["CE", "Carné Extranjería (9-12)"]])}
+            ${inp("doc", "Número de documento *", 'inputmode="numeric"')}
+          </div>
+          <div class="g2">
+            ${sel("dest", "Agencia de destino *", [["", "Selecciona destino…"], ...CIUDADES.map(c => [c, c])])}
+            ${sel("serv", "Modalidad de entrega *", [["agencia", "Recojo en agencia"], ["domicilio", "Entrega a domicilio"]])}
+          </div>
+          ${f.serv === "domicilio" ? inp("dir", "Dirección exacta de entrega *", 'maxlength="200" placeholder="Av. / Calle / Nro / Distrito"') : ""}
+          <div class="g2">
+            ${inp("cont", "Descripción del contenido * (solo letras)", 'placeholder="Ej. Documentos, ropa, repuestos"')}
+            ${inp("val", "Valor declarado (S/) *", 'inputmode="decimal" placeholder="Ej. 150"')}
+          </div>
+          <div class="g4">
+            ${inp("peso", "Peso real (kg) *", 'inputmode="decimal" placeholder="Ej. 2.5"')}
+            ${inp("l", "Largo (cm) *", 'inputmode="decimal" placeholder="Ej. 30"')}
+            ${inp("a", "Ancho (cm) *", 'inputmode="decimal" placeholder="Ej. 20"')}
+            ${inp("h", "Alto (cm) *", 'inputmode="decimal" placeholder="Ej. 15"')}
+          </div>
+          <div>
+            <label for="f-foto">Foto referencial del paquete (opcional)</label>
+            <input id="f-foto" type="file" accept="image/*" style="padding-top:7px">
+            ${f.foto ? `<img src="${f.foto}" alt="Vista previa" style="max-width:130px;margin-top:8px;border-radius:8px">` : ""}
+          </div>
+          <div>
+            <label for="f-com">Comentarios adicionales (opcional)</label>
+            <textarea id="f-com" data-f="com" maxlength="300" rows="2" placeholder="Ej. Frágil, manejar con cuidado">${esc(f.com)}</textarea>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="f-acepta" style="width:auto;min-height:0" ${f.acepta ? "checked" : ""}>
+            <span>Acepto el tratamiento de mis datos personales (Ley N.° 29733) *</span>
+          </label>
+          <div id="warn"></div>
+          <button class="btn p" id="go" data-act="cot">Continuar al resumen y pago</button>
+        </div>
+
+        <div class="card f" style="position:sticky;top:20px">
+          <h3>Cálculo de tarifa en tiempo real</h3>
+          <p class="m" style="margin:0">Fórmula aplicada: se factura el mayor entre peso real y peso volumétrico.</p>
+          <div id="live-cot-box">${renderResultadoTarifa(k)}</div>
+        </div>
+      </div>`;
+    } else if (S.step === 2) {
+      body = `<div class="card f" style="max-width:540px;margin:0 auto">
+        <h2>Confirmar y pagar pre-registro</h2>
+        <div class="kv"><span>Destino</span><b>Agencia ${esc(f.dest)} (${f.serv === "domicilio" ? "Domicilio" : "Agencia"})</b></div>
+        <div class="kv"><span>Consignatario</span><b>${esc(f.con)}</b></div>
+        <div class="kv"><span>Dimensiones</span><b>${f.l} × ${f.a} × ${f.h} cm</b></div>
+        ${renderResultadoTarifa(k)}
+        <button class="btn p" data-act="pay">Confirmar y pagar S/ ${fm(k.tot)}</button>
+        <button class="btn" data-act="back">Volver a editar datos</button>
+      </div>`;
+    } else {
+      body = `<div class="card f" style="max-width:520px;margin:0 auto;align-items:center;text-align:center">
+        <span class="pill ok">¡Pre-registro completado!</span>
+        <h2>Tu código de seguimiento</h2>
+        <div class="code">${esc(S.last)}</div>
+        ${qrSvg(S.last, 170)}
+        <p class="m" style="margin:0">Guarda este código para rastrear tu paquete o presentarlo en agencia sin hacer colas.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+          <button class="btn p" data-act="tab" data-v="mine">Ver en Mis Pedidos</button>
+          <button class="btn" data-act="newo">Registrar otro envío</button>
+        </div>
+      </div>`;
+    }
+  } else if (S.tab === "perfil") {
+    const totalGastado = mine.reduce((acc, o) => acc + o.pagado, 0);
+    body = `<div class="card f" style="max-width:560px">
+      <h2>Mi Perfil de Cliente</h2>
+      <div class="kv"><span>Nombre completo</span><b>${esc(S.user.name)}</b></div>
+      <div class="kv"><span>Correo electrónico</span><b>${esc(S.user.email)}</b></div>
+      <div class="kv"><span>DNI registrado</span><b>${esc(S.user.dni || (mine[0] && mine[0].dni) || "Se completará en tu primer envío")}</b></div>
+      <div class="kv"><span>Celular</span><b>${esc(S.user.cel || (mine[0] && mine[0].cel) || "No registrado")}</b></div>
+      <div class="kv"><span>Total de envíos realizados</span><b>${mine.length}</b></div>
+      <div class="kv"><span>Monto acumulado en fletes</span><b>S/ ${fm(totalGastado)}</b></div>
+    </div>`;
+  }
+
+  return headerHtml("Portal del Cliente") + `<main class="wrap">
+    <div class="tabs">
+      <button class="btn${S.tab === "mine" ? " p" : ""}" data-act="tab" data-v="mine">📦 Mis pedidos (${mine.length})</button>
+      <button class="btn${S.tab === "new" ? " p" : ""}" data-act="tab" data-v="new">➕ Nuevo pre-registro</button>
+      <button class="btn${S.tab === "perfil" ? " p" : ""}" data-act="tab" data-v="perfil">👤 Mi perfil</button>
+    </div>
+    ${body}
+  </main>`;
+}
+
+function renderModalRastreo(data) {
+  if (!data || !data.code) return "";
+  return `<div class="card f" style="border:2px solid var(--navy);background:#f8fafc">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <span class="m">Detalle y trazabilidad del envío</span>
+        <h3>${esc(data.code)} · ${esc(data.origen)} ➔ ${esc(data.dest)}</h3>
+      </div>
+      <button class="btn sm" data-act="cerrarHistorial">Cerrar ✕</button>
+    </div>
+    <div class="g3">
+      <div class="kv"><span>Estado actual</span>${pill(data.estado)}</div>
+      <div class="kv"><span>Peso / Medidas</span><b>${fm(data.peso)} kg (${data.largo}×${data.ancho}×${data.alto} cm)</b></div>
+      <div class="kv"><span>Consignatario</span><b>${esc(data.con)}</b></div>
+    </div>
+    <h4>Historial de movimientos</h4>
+    <div class="timeline">
+      ${(data.historial || []).map(h => `<div class="tl-item">
+        <div><b>${esc(h.estado)}</b> · <span class="m">${esc(h.fechaHora)}</span></div>
+        <div class="m">📍 ${esc(h.ubicacion)} · Registrado por: ${esc(h.responsable)}</div>
+      </div>`).join("")}
+    </div>
+  </div>`;
+}
+
+// ==========================================
+// 8. FILTRADO AVANZADO Y PAGINACIÓN
+// ==========================================
+function filtrarPedidos() {
+  const f = S.filtros;
+  const q = f.q.trim().toLowerCase();
+  const pMin = f.pesoMin !== "" ? num(f.pesoMin) : null;
+  const pMax = f.pesoMax !== "" ? num(f.pesoMax) : null;
+  const tMin = f.tarifaMin !== "" ? num(f.tarifaMin) : null;
+
+  return S.orders.filter(o => {
+    if (q && !(
+      o.code.toLowerCase().includes(q) ||
+      o.rem.toLowerCase().includes(q) ||
+      o.con.toLowerCase().includes(q) ||
+      o.cont.toLowerCase().includes(q)
+    )) return false;
+    if (f.estado !== "ALL" && o.estado !== f.estado) return false;
+    if (f.dest !== "ALL" && o.dest !== f.dest) return false;
+    if (pMin !== null && o.peso < pMin) return false;
+    if (pMax !== null && o.peso > pMax) return false;
+    if (tMin !== null && o.pagado < tMin) return false;
+    if (f.fecha && !(o.fecha || "").startsWith(f.fecha)) return false;
+    return true;
+  });
+}
+
+function panelFiltrosHtml() {
+  const f = S.filtros;
+  return `<div class="card f" style="padding:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <b>🔍 Búsqueda y filtros combinables</b>
+      <button class="btn sm" data-act="limpiarFiltros">Limpiar filtros</button>
+    </div>
+    <div class="g4">
+      <div><label>Código, cliente o contenido</label><input data-flt="q" placeholder="SH-482901, María..." value="${esc(f.q)}"></div>
+      <div><label>Estado</label><select data-flt="estado">
+        <option value="ALL">Todos los estados</option>
+        ${["Pre-registrado", "Admitido", "En tránsito", "Entregado", "Observado"].map(e => `<option value="${e}"${f.estado === e ? " selected" : ""}>${e}</option>`).join("")}
+      </select></div>
+      <div><label>Agencia Destino</label><select data-flt="dest">
+        <option value="ALL">Todos los destinos</option>
+        ${CIUDADES.map(c => `<option value="${c}"${f.dest === c ? " selected" : ""}>${c}</option>`).join("")}
+      </select></div>
+      <div><label>Fecha de registro</label><input type="date" data-flt="fecha" value="${esc(f.fecha)}"></div>
+    </div>
+    <div class="g3">
+      <div><label>Peso mínimo (kg)</label><input data-flt="pesoMin" inputmode="decimal" placeholder="0" value="${esc(f.pesoMin)}"></div>
+      <div><label>Peso máximo (kg)</label><input data-flt="pesoMax" inputmode="decimal" placeholder="100" value="${esc(f.pesoMax)}"></div>
+      <div><label>Tarifa mínima (S/)</label><input data-flt="tarifaMin" inputmode="decimal" placeholder="0" value="${esc(f.tarifaMin)}"></div>
+    </div>
+  </div>`;
+}
+
+// ==========================================
+// 9. PANEL DEL TRABAJADOR
+// ==========================================
+function workerView() {
+  const filtrados = filtrarPedidos();
+  const totalPags = Math.max(1, Math.ceil(filtrados.length / S.porPagina));
+  if (S.paginaActual > totalPags) S.paginaActual = 1;
+  const inicio = (S.paginaActual - 1) * S.porPagina;
+  const paginados = filtrados.slice(inicio, inicio + S.porPagina);
+
+  let body = "";
+  if (S.workerTab === "pedidos") {
+    body = `<div class="f">
+      ${panelFiltrosHtml()}
+      <div class="cols">
+        <div class="f">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3>Pedidos registrados (${filtrados.length})</h3>
+            <button class="btn p sm" data-act="manual">+ Registro manual en counter</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Remitente</th>
+                  <th>Destino</th>
+                  <th>Peso / Med.</th>
+                  <th>Tarifa</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${paginados.map(o => `<tr class="clickable${o.code === S.sel ? " selected" : ""}" data-act="pick" data-code="${esc(o.code)}">
+                  <td><b>${esc(o.code)}</b><br><span class="m" style="font-size:11px">${esc(o.fecha || "")}</span></td>
+                  <td>${esc(o.rem)}<br><span class="m" style="font-size:11px">➔ ${esc(o.con)}</span></td>
+                  <td>${esc(o.dest)}</td>
+                  <td>${fm(o.peso)} kg<br><span class="m" style="font-size:11px">${o.largo}×${o.ancho}×${o.alto}</span></td>
+                  <td>S/ ${fm(o.pagado)}</td>
+                  <td>${pill(o.estado)}</td>
+                </tr>`).join("") || `<tr><td colspan="6" class="m" style="text-align:center;padding:20px">No hay pedidos que coincidan con los filtros aplicados.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span class="m">Página ${S.paginaActual} de ${totalPags}</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn sm" data-act="pag" data-v="-1" ${S.paginaActual <= 1 ? "disabled" : ""}>Anterior</button>
+              <button class="btn sm" data-act="pag" data-v="1" ${S.paginaActual >= totalPags ? "disabled" : ""}>Siguiente</button>
+            </div>
+          </div>
+        </div>
+
+        <section id="det">${renderDetalleTrabajador()}</section>
+      </div>
+    </div>`;
+  } else {
+    const clientes = S.personas.clientes || [];
+    body = `<div class="card f">
+      <div>
+        <h2>Clientes registrados (${clientes.length})</h2>
+        <p class="m" style="margin:0">Directorio de remitentes y consignatarios registrados en la base de datos.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nombre completo</th>
+              <th>Documento</th>
+              <th>Teléfono</th>
+              <th>Correo</th>
+              <th>Tipo</th>
+              <th>Envíos</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${clientes.map(c => `<tr>
+              <td>#${c.idCliente}</td>
+              <td><b>${esc(c.nombres)}</b></td>
+              <td>${esc(c.tipoDocumento)}: ${esc(c.numeroDocumento)}</td>
+              <td>${esc(c.telefono)}</td>
+              <td>${esc(c.correo)}</td>
+              <td><span class="pill ${c.tipoCuenta === "Registrado Web" ? "ok" : "wr"}">${esc(c.tipoCuenta)}</span></td>
+              <td><b>${c.totalEnvios}</b></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  }
+
+  return headerHtml("Panel Operativo · Trabajador") + `<main class="wrap">
+    <div class="tabs">
+      <button class="btn${S.workerTab === "pedidos" ? " p" : ""}" data-act="wtab" data-v="pedidos">📋 Gestión de Pedidos (${S.orders.length})</button>
+      <button class="btn${S.workerTab === "clientes" ? " p" : ""}" data-act="wtab" data-v="clientes">👥 Clientes Registrados (${(S.personas.clientes || []).length})</button>
+    </div>
+    ${body}
+  </main>`;
+}
+
+function renderDetalleTrabajador() {
+  if (S.sel === "MANUAL") {
+    return `<div class="card f">
+      <h3>Registro manual en ventanilla</h3>
+      <div><label>Remitente * (solo letras)</label><input id="mr" placeholder="Nombre del remitente"></div>
+      <div><label>Consignatario * (solo letras)</label><input id="mc" placeholder="Nombre de quien recibe"></div>
+      <div><label>Contenido * (solo letras)</label><input id="mt" placeholder="Descripción del paquete"></div>
+      <div class="g2">
+        <div><label>Peso real (kg) *</label><input id="mp" inputmode="decimal" placeholder="Ej. 3.0"></div>
+        <div><label>Destino *</label><select id="md">${CIUDADES.map(c => `<option>${c}</option>`).join("")}</select></div>
+      </div>
+      <div id="me"></div>
+      <button class="btn p" data-act="msave">Registrar y admitir envío</button>
+    </div>`;
+  }
+
+  const o = S.orders.find(x => x.code === S.sel);
+  if (!o) {
+    return `<div class="card">
+      <h3>Selecciona un pedido</h3>
+      <p class="m">Haz clic sobre cualquier pedido de la tabla para revisar sus detalles, verificar su peso en balanza o actualizar su estado y ubicación de seguimiento.</p>
+    </div>`;
+  }
+
+  const b = num(S.bal || o.peso);
+  const dif = Math.abs(b - o.peso);
+  const dentroTol = dif <= TOL;
+
+  return `<div class="card f">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2>${esc(o.code)}</h2>
+      ${pill(o.estado)}
+    </div>
+    <div>
+      <div class="kv"><span>Remitente</span><b>${esc(o.rem)}</b></div>
+      <div class="kv"><span>Consignatario</span><b>${esc(o.con)}</b></div>
+      <div class="kv"><span>Ruta</span><span>Agencia Ilo ➔ <b>${esc(o.dest)}</b> (${o.serv === "domicilio" ? "Domicilio: " + esc(o.dir) : "Agencia"})</span></div>
+      <div class="kv"><span>Contenido</span><span>${esc(o.cont)}</span></div>
+      <div class="kv"><span>Dimensiones / Peso</span><span>${o.largo}×${o.ancho}×${o.alto} cm · Declarado: <b>${fm(o.peso)} kg</b></span></div>
+      <div class="kv"><span>Tarifa pagada</span><b>S/ ${fm(o.pagado)}</b></div>
+      ${o.ubicacionActual ? `<div class="kv"><span>Último movimiento</span><span>${esc(o.ubicacionActual)} (${esc(o.hora || "")})</span></div>` : ""}
+    </div>
+
+    ${o.obs ? `<div class="msg bad">Observación activa: ${esc(o.obs)}</div>` : ""}
+
+    <div class="f" style="background:var(--sf2);padding:14px;border-radius:10px;border:1px solid var(--line)">
+      <h4>Actualizar estado y movimiento</h4>
+      <div>
+        <label for="st-nuevo">Nuevo estado del pedido</label>
+        <select id="st-nuevo">
+          ${["Admitido", "En tránsito", "Entregado", "Observado"].map(st => `<option value="${st}"${o.estado === st ? " selected" : ""}>${st}</option>`).join("")}
+        </select>
+      </div>
+      <div>
+        <label for="st-ubic">Ubicación o punto de control</label>
+        <input id="st-ubic" placeholder="Ej. Agencia Ilo, En ruta Panamericana, Agencia ${esc(o.dest)}">
+      </div>
+      <div>
+        <label for="bal">Peso verificado en balanza (kg)</label>
+        <input id="bal" inputmode="decimal" value="${esc(S.bal)}">
+      </div>
+      ${!dentroTol ? `<div class="msg wr">Diferencia de ${fm(dif)} kg excede ±0,50 kg. Nuevo flete: S/ ${fm(b * TARIFA)}.
+        <label style="display:flex;align-items:center;gap:6px;margin-top:6px"><input type="checkbox" id="chk-recot" style="width:auto;min-height:0" ${S.recot ? "checked" : ""}> Cliente acepta recotización</label>
+      </div>` : ""}
+      <div>
+        <label for="mot">Motivo (obligatorio solo si el estado es Observado)</label>
+        <select id="mot">
+          <option value="">Selecciona un motivo…</option>
+          <option>El cliente no acepta el nuevo monto</option>
+          <option>El contenido no coincide con lo declarado</option>
+          <option>Embalaje inadecuado</option>
+          <option>Dirección de destino incompleta</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn p" data-act="guardarEstado">Guardar movimiento</button>
+        <button class="btn sm" data-act="verHistorial" data-code="${esc(o.code)}">Ver historial</button>
+      </div>
+    </div>
+    ${S.trackModal && S.trackModal.code === o.code ? renderModalRastreo(S.trackModal) : ""}
+  </div>`;
+}
+
+// ==========================================
+// 10. PANEL DEL SUPERVISOR / ADMINISTRADOR
+// ==========================================
+function superView() {
+  const count = est => S.orders.filter(o => o.estado === est).length;
+  const totalIngresos = S.orders.reduce((s, o) => s + o.pagado, 0);
+  const clientes = S.personas.clientes || [];
+  const trabajadores = S.personas.trabajadores || [];
+
+  let body = "";
+
+  if (S.superTab === "dashboard") {
+    const porDestino = CIUDADES.map(c => ({
+      ciudad: c,
+      cant: S.orders.filter(o => o.dest === c).length
+    }));
+    const maxDest = Math.max(1, ...porDestino.map(x => x.cant));
+
+    const estadosList = ["Pre-registrado", "Admitido", "En tránsito", "Entregado", "Observado"];
+    const maxEst = Math.max(1, ...estadosList.map(e => count(e)));
+
+    body = `<div class="f">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+          <h2>Dashboard General</h2>
+          <p class="m" style="margin:0">Indicadores en tiempo real conectados a MySQL.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn p sm" data-act="excel" data-tipo="completo">📥 Exportar Todo a Excel (.xlsx)</button>
+          <button class="btn sm" data-act="excel" data-tipo="estadisticas">📊 Excel Estadísticas</button>
+        </div>
+      </div>
+
+      <div class="g4">
+        <div class="card"><div class="code">${S.orders.length}</div><div class="m">Total de Pedidos</div></div>
+        <div class="card"><div class="code" style="color:var(--ok)">S/ ${fm(totalIngresos)}</div><div class="m">Ingresos Facturados</div></div>
+        <div class="card"><div class="code">${clientes.length}</div><div class="m">Clientes Registrados</div></div>
+        <div class="card"><div class="code">${trabajadores.length}</div><div class="m">Personal Asignado</div></div>
+      </div>
+
+      <div class="g2">
+        <div class="card f">
+          <h3>Pedidos por Estado</h3>
+          ${estadosList.map(e => {
+            const c = count(e);
+            const pct = Math.round((c / maxEst) * 100);
+            return `<div class="bar-row">
+              <span style="width:115px;font-weight:600">${e}</span>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+              <b style="width:30px;text-align:right">${c}</b>
+            </div>`;
+          }).join("")}
+        </div>
+
+        <div class="card f">
+          <h3>Envíos por Agencia de Destino</h3>
+          ${porDestino.map(d => {
+            const pct = Math.round((d.cant / maxDest) * 100);
+            return `<div class="bar-row">
+              <span style="width:115px;font-weight:600">${d.ciudad}</span>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--navy)"></div></div>
+              <b style="width:30px;text-align:right">${d.cant}</b>
+            </div>`;
+          }).join("")}
+        </div>
+      </div>
+    </div>`;
+  } else if (S.superTab === "pedidos") {
+    const filtrados = filtrarPedidos();
+    body = `<div class="f">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <h2>Todos los Pedidos (${filtrados.length})</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn p sm" data-act="excel" data-tipo="pedidos_filtrados">📥 Exportar Filtrados a Excel</button>
+          <button class="btn sm" data-act="excel" data-tipo="pedidos">📥 Exportar Todos los Pedidos</button>
+        </div>
+      </div>
+      ${panelFiltrosHtml()}
+      ${S.trackModal ? renderModalRastreo(S.trackModal) : ""}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Fecha</th>
+              <th>Remitente</th>
+              <th>Consignatario</th>
+              <th>Destino</th>
+              <th>Dimensiones</th>
+              <th>Peso</th>
+              <th>Tarifa</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtrados.map(o => `<tr>
+              <td><b>${esc(o.code)}</b></td>
+              <td>${esc(o.fecha || "-")}</td>
+              <td>${esc(o.rem)}</td>
+              <td>${esc(o.con)}</td>
+              <td>${esc(o.dest)}</td>
+              <td>${o.largo}×${o.ancho}×${o.alto} cm</td>
+              <td>${fm(o.peso)} kg</td>
+              <td><b>S/ ${fm(o.pagado)}</b></td>
+              <td>${pill(o.estado)}</td>
+              <td><button class="btn sm" data-act="verHistorial" data-code="${esc(o.code)}">Detalles</button></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  } else if (S.superTab === "personas") {
+    body = `<div class="f">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <h2>Clientes y Personal Asignado</h2>
+        <button class="btn p sm" data-act="excel" data-tipo="clientes">📥 Exportar Clientes a Excel</button>
+      </div>
+
+      <div class="card f">
+        <h3>Personal Asignado (Trabajadores y Supervisores)</h3>
+        <p class="m" style="margin:0">Cuentas pre-asignadas del sistema (sin registro público).</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Rol / Perfil</th><th>Agencia</th><th>Movimientos registrados</th></tr></thead>
+            <tbody>
+              ${trabajadores.map(t => `<tr>
+                <td>#${t.idUsuario}</td>
+                <td><b>${esc(t.nombres)}</b></td>
+                <td>${esc(t.nombreUsuario)}</td>
+                <td><span class="pill info">${esc(t.perfil.toUpperCase())}</span></td>
+                <td>${esc(t.agencia || "Agencia Ilo")}</td>
+                <td><b>${t.accionesRealizadas}</b></td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card f">
+        <h3>Clientes Registrados (${clientes.length})</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th>Tipo</th><th>Pedidos</th></tr></thead>
+            <tbody>
+              ${clientes.map(c => `<tr>
+                <td>#${c.idCliente}</td>
+                <td><b>${esc(c.nombres)}</b></td>
+                <td>${esc(c.tipoDocumento)}: ${esc(c.numeroDocumento)}</td>
+                <td>${esc(c.telefono)}</td>
+                <td>${esc(c.correo)}</td>
+                <td><span class="pill ${c.tipoCuenta === "Registrado Web" ? "ok" : "wr"}">${esc(c.tipoCuenta)}</span></td>
+                <td><b>${c.totalEnvios}</b></td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+  } else if (S.superTab === "bitacora") {
+    body = `<div class="card f">
+      <h2>Historial de Auditoría y Modificaciones</h2>
+      <p class="m" style="margin:0">Registro inmutable de acciones realizadas en el sistema (tabla <code>BitacoraAuditoria</code>).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ID</th><th>Fecha y Hora</th><th>Acción</th><th>Entidad</th><th>ID Reg.</th><th>IP</th></tr></thead>
+          <tbody>
+            ${S.log.map(l => `<tr>
+              <td>#${l.idAsiento}</td>
+              <td>${esc(l.fecha)}</td>
+              <td><b>${esc(l.accion)}</b></td>
+              <td>${esc(l.entidadAfectada)}</td>
+              <td>${esc(l.idRegistroAfectado)}</td>
+              <td>${esc(l.direccionIP)}</td>
+            </tr>`).join("") || `<tr><td colspan="6" class="m">Sin registros aún.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  } else if (S.superTab === "bd") {
+    const meta = S.dbMeta || { tablas: [], columnas: [], relaciones: [] };
+    const colsTabla = meta.columnas.filter(c => c.tabla === S.dbTablaSel);
+    const relsTabla = meta.relaciones.filter(r => r.tablaOrigen === S.dbTablaSel || r.tablaDestino === S.dbTablaSel);
+    const rows = S.dbRows || [];
+    const headers = rows.length ? Object.keys(rows[0]) : colsTabla.map(c => c.columna);
+
+    body = `<div class="f">
+      <div class="card f" style="background:var(--navy);color:#fff">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+          <div>
+            <h2 style="color:#fff">🗄️ Explorador de Base de Datos MySQL (Modo Solo Lectura)</h2>
+            <p style="margin:4px 0 0;opacity:.85;font-size:13.5px">Esquema activo: <b>smarttrack_documento</b> · ${meta.tablas.length} tablas relacionales conectadas en vivo.</p>
+          </div>
+          <span class="pill ok">Conexión MySQL Activa</span>
+        </div>
+      </div>
+
+      <div class="cols" style="grid-template-columns:260px 1fr">
+        <div class="card f" style="padding:12px">
+          <b>Tablas del esquema (${meta.tablas.length})</b>
+          <div style="display:flex;flex-direction:column;gap:4px;max-height:520px;overflow-y:auto">
+            ${meta.tablas.map(t => `<button class="btn sm${t.nombre === S.dbTablaSel ? " p" : ""}" style="justify-content:space-between" data-act="selTablaBD" data-v="${esc(t.nombre)}">
+              <span>${esc(t.nombre)}</span>
+              <span style="opacity:.75;font-size:11px">${t.filasAprox ?? 0}</span>
+            </button>`).join("")}
+          </div>
+        </div>
+
+        <div class="f">
+          <div class="card f">
+            <h3>Tabla: <code>${esc(S.dbTablaSel)}</code></h3>
+            <div class="g2">
+              <div>
+                <b>Columnas y Tipos (${colsTabla.length})</b>
+                <div class="table-wrap" style="margin-top:6px;max-height:220px">
+                  <table>
+                    <thead><tr><th>Columna</th><th>Tipo</th><th>Llave</th></tr></thead>
+                    <tbody>
+                      ${colsTabla.map(c => `<tr>
+                        <td><b>${esc(c.columna)}</b></td>
+                        <td><code>${esc(c.tipo)}</code></td>
+                        <td>${c.llave ? `<span class="pill info">${esc(c.llave)}</span>` : "-"}</td>
+                      </tr>`).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <b>Relaciones / Llaves Foráneas (${relsTabla.length})</b>
+                <div class="table-wrap" style="margin-top:6px;max-height:220px">
+                  <table>
+                    <thead><tr><th>Origen</th><th>➔</th><th>Referencia</th></tr></thead>
+                    <tbody>
+                      ${relsTabla.map(r => `<tr>
+                        <td>${esc(r.tablaOrigen)}.<b>${esc(r.columnaOrigen)}</b></td>
+                        <td>➔</td>
+                        <td>${esc(r.tablaDestino)}.<b>${esc(r.columnaDestino)}</b></td>
+                      </tr>`).join("") || `<tr><td colspan="3" class="m">Sin llaves foráneas directas.</td></tr>`}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card f">
+            <h3>Registros almacenados en <code>${esc(S.dbTablaSel)}</code> (${rows.length})</h3>
+            <div class="table-wrap" style="max-height:360px">
+              <table>
+                <thead><tr>${headers.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+                <tbody>
+                  ${rows.map(r => `<tr>${headers.map(h => `<td>${esc(r[h] === null ? "NULL" : r[h])}</td>`).join("")}</tr>`).join("")
+                    || `<tr><td colspan="${headers.length || 1}" class="m" style="text-align:center;padding:16px">Esta tabla aún no contiene registros.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  return headerHtml("Panel del Supervisor / Administrador") + `<main class="wrap">
+    <div class="tabs">
+      <button class="btn${S.superTab === "dashboard" ? " p" : ""}" data-act="stab" data-v="dashboard">📊 Dashboard</button>
+      <button class="btn${S.superTab === "pedidos" ? " p" : ""}" data-act="stab" data-v="pedidos">📦 Pedidos (${S.orders.length})</button>
+      <button class="btn${S.superTab === "personas" ? " p" : ""}" data-act="stab" data-v="personas">👥 Clientes y Trabajadores</button>
+      <button class="btn${S.superTab === "bitacora" ? " p" : ""}" data-act="stab" data-v="bitacora">📜 Auditoría</button>
+      <button class="btn${S.superTab === "bd" ? " p" : ""}" data-act="stab" data-v="bd">🗄️ Base de datos</button>
+    </div>
+    ${body}
+  </main>`;
+}
+
+// ==========================================
+// 11. RENDERIZADO PRINCIPAL Y BLOQUEO EN TIEMPO REAL
+// ==========================================
+const app = document.getElementById("app");
+
+function render() {
+  if (S.page !== "cuenta") {
+    app.innerHTML = publicView();
+    return;
+  }
+  if (!S.user) {
+    app.innerHTML = loginView();
+    return;
+  }
+  if (S.user.role === "cliente") {
+    app.innerHTML = clientView();
+    validarFormCliente();
+  } else if (S.user.role === "trabajador") {
+    app.innerHTML = workerView();
+  } else {
+    app.innerHTML = superView();
+  }
+}
+
+function validarFormCliente() {
+  const w = document.getElementById("warn");
+  const g = document.getElementById("go");
+  const liveBox = document.getElementById("live-cot-box");
+  const f = S.form;
+  const k = calcularTarifa(f.peso, f.l, f.a, f.h);
+
+  if (liveBox) liveBox.innerHTML = renderResultadoTarifa(k);
+  if (!w || !g) return;
+
+  let m = "";
+  if (PROHIB.test(f.cont)) m = "Mercancía prohibida o restringida: no se puede registrar.";
+  else if (f.dni.length !== 8) m = "Ingresa un DNI válido de 8 dígitos.";
+  else if (!/^9\d{8}$/.test(f.cel)) m = "El celular debe tener 9 dígitos y empezar con 9.";
+  else if (f.tdoc === "CE" ? f.doc.length < 9 : f.doc.length !== 8) m = "Revisa el documento del consignatario.";
+  else if (f.serv === "domicilio" && !f.dir.trim()) m = "Ingresa la dirección de entrega a domicilio.";
+  else if (!f.con.trim() || !f.dest || !f.cont.trim() || k.real <= 0 || k.vol <= 0 || num(f.val) <= 0) m = "Completa todos los campos obligatorios (*), peso y dimensiones mayores a 0.";
+  else if (!f.acepta) m = "Acepta el tratamiento de datos personales para continuar.";
+
+  w.innerHTML = m ? `<div class="msg ${PROHIB.test(f.cont) ? "bad" : "wr"}">${m}</div>` : "";
+  g.disabled = !!m;
+}
+
+// Bloqueo de caracteres inválidos en fase de captura
+const SOLO_LETRAS_IDS = ["reg-nom", "f-con", "f-cont", "mr", "mc", "mt"];
+const SOLO_ENTERO_MAX = id => ({
+  "reg-dni": 8,
+  "f-dni": 8,
+  "reg-cel": 9,
+  "f-cel": 9,
+  "f-doc": S.form.tdoc === "CE" ? 12 : 8
+})[id];
+const SOLO_DECIMAL_IDS = ["f-peso", "f-l", "f-a", "f-h", "f-val", "tp", "tl", "ta", "th", "bal", "mp"];
+
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (!t || !t.id) return;
+
+  let limpio = null;
+  const maxDig = SOLO_ENTERO_MAX(t.id);
+
+  if (maxDig) {
+    limpio = t.value.replace(/\D/g, "").slice(0, maxDig);
+  } else if (SOLO_LETRAS_IDS.includes(t.id)) {
+    limpio = t.value
+      .replace(/[^\p{L}\p{M} ]/gu, "")
+      .replace(/^\s+/, "")
+      .replace(/\s{2,}/g, " ");
+  } else if (SOLO_DECIMAL_IDS.includes(t.id) || t.dataset.flt === "pesoMin" || t.dataset.flt === "pesoMax" || t.dataset.flt === "tarifaMin") {
+    limpio = t.value
+      .replace(/[^0-9.,]/g, "")
+      .replace(/,/g, ".")
+      .replace(/^([^.]*\.)(.*)$/, (_, a, b) => a + b.replace(/\./g, ""))
+      .slice(0, 8);
+  }
+
+  if (limpio !== null && limpio !== t.value) {
+    const pos = Math.max(0, (t.selectionStart || 0) - (t.value.length - limpio.length));
+    t.value = limpio;
+    if (t.setSelectionRange) t.setSelectionRange(pos, pos);
+  }
+}, true);
+
+// Eventos de entrada en vivo
+document.addEventListener("input", e => {
+  const t = e.target;
+
+  if (t.dataset.pubcot) {
+    S.pubCot[t.dataset.pubcot] = t.value;
+    const box = document.getElementById("pub-cot-res");
+    if (box) box.innerHTML = renderResultadoTarifa(calcularTarifa(S.pubCot.p, S.pubCot.l, S.pubCot.a, S.pubCot.h));
+    return;
+  }
+
+  if (t.dataset.f) {
+    S.form[t.dataset.f] = t.value;
+    validarFormCliente();
+    return;
+  }
+
+  if (t.dataset.flt) {
+    S.filtros[t.dataset.flt] = t.value;
+    S.paginaActual = 1;
+    render();
+    const nuevoEl = document.querySelector(`[data-flt="${t.dataset.flt}"]`);
+    if (nuevoEl) {
+      nuevoEl.focus();
+      if (nuevoEl.setSelectionRange) nuevoEl.setSelectionRange(nuevoEl.value.length, nuevoEl.value.length);
+    }
+    return;
+  }
+
+  if (t.id === "bal") {
+    S.bal = t.value;
+    S.recot = false;
+    const det = document.getElementById("det");
+    if (det) det.innerHTML = renderDetalleTrabajador();
+    const balEl = document.getElementById("bal");
+    if (balEl) { balEl.focus(); balEl.setSelectionRange(balEl.value.length, balEl.value.length); }
+  }
+});
+
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.flt) {
+    S.filtros[t.dataset.flt] = t.value;
+    S.paginaActual = 1;
+    render();
+  } else if (t.id === "f-acepta") {
+    S.form.acepta = t.checked;
+    validarFormCliente();
+  } else if (t.id === "f-tdoc" || t.id === "f-serv") {
+    S.form[t.dataset.f] = t.value;
+    if (t.id === "f-tdoc") S.form.doc = "";
+    render();
+  } else if (t.id === "chk-recot") {
+    S.recot = t.checked;
+  } else if (t.id === "f-foto" && t.files[0]) {
+    const im = new Image();
+    const u = URL.createObjectURL(t.files[0]);
+    im.onload = () => {
+      const r = Math.min(1, 640 / Math.max(im.width, im.height));
+      const c = document.createElement("canvas");
+      c.width = im.width * r;
+      c.height = im.height * r;
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      S.form.foto = c.toDataURL("image/jpeg", 0.65);
+      URL.revokeObjectURL(u);
+      render();
+    };
+    im.src = u;
+  }
+});
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-act]");
+  if (t) {
+    handleAction(t.dataset.act, t).catch(err => alert(err.message));
+  }
+});
+
+async function handleAction(act, t) {
+  if (act === "nav") {
+    S.page = t.dataset.v;
+    render();
+    window.scrollTo(0, 0);
+  } else if (act === "role") {
+    S.role = t.dataset.v;
+    S.authMode = "login";
+    S.err = "";
+    render();
+  } else if (act === "authMode") {
+    S.authMode = t.dataset.v;
+    S.err = "";
+    render();
+  } else if (act === "demo") {
+    const demos = {
+      cliente: ["cliente@shalom.pe", "cliente123"],
+      trabajador: ["asesor@shalom.pe", "asesor123"],
+      supervisor: ["supervisor@shalom.pe", "super123"]
+    };
+    document.getElementById("em").value = demos[S.role][0];
+    document.getElementById("pw").value = demos[S.role][1];
+  } else if (act === "login") {
+    try {
+      const d = await api("login", {
+        email: document.getElementById("em").value.trim(),
+        pass: document.getElementById("pw").value,
+        role: S.role
+      });
+      S.token = d.token;
+      S.user = d.user;
+      localStorage.setItem("st_token", d.token);
+      S.err = "";
+      S.tab = "mine";
+      S.step = 1;
+      S.sel = "";
+      await loadData();
+      toast(`Bienvenido, ${S.user.name}`);
+    } catch (e) {
+      S.err = e.message;
+    }
+    render();
+  } else if (act === "register") {
+    try {
+      const d = await api("registro", {
+        nombre: document.getElementById("reg-nom").value,
+        usuario: document.getElementById("reg-usr").value,
+        dni: document.getElementById("reg-dni").value,
+        cel: document.getElementById("reg-cel").value,
+        pass: document.getElementById("reg-pw").value
+      });
+      S.token = d.token;
+      S.user = d.user;
+      localStorage.setItem("st_token", d.token);
+      S.err = "";
+      S.tab = "mine";
+      await loadData();
+      toast("¡Cuenta creada con éxito!");
+    } catch (e) {
+      S.err = e.message;
+    }
+    render();
+  } else if (act === "logout") {
+    await api("logout", {}).catch(() => {});
+    S.user = null;
+    S.token = "";
+    localStorage.removeItem("st_token");
+    S.orders = [];
+    S.form = blankForm();
+    toast("Sesión cerrada");
+    render();
+  } else if (act === "track") {
+    const code = document.getElementById("tk").value.trim().toUpperCase();
+    const resBox = document.getElementById("tr");
+    if (!code) { resBox.innerHTML = `<div class="msg wr">Ingresa un código de seguimiento.</div>`; return; }
+    const data = await api("rastreo/" + encodeURIComponent(code));
+    resBox.innerHTML = data.code ? renderModalRastreo(data) : `<div class="msg bad">No se encontró ningún envío con el código <b>${esc(code)}</b>.</div>`;
+  } else if (act === "verHistorial") {
+    const data = await api("rastreo/" + encodeURIComponent(t.dataset.code));
+    S.trackModal = data;
+    render();
+  } else if (act === "cerrarHistorial") {
+    S.trackModal = null;
+    render();
+  } else if (act === "tab") {
+    S.tab = t.dataset.v;
+    S.trackModal = null;
+    render();
+  } else if (act === "cot") {
+    S.step = 2;
+    render();
+  } else if (act === "back") {
+    S.step = 1;
+    render();
+  } else if (act === "pay") {
+    const d = await api("envios", S.form);
+    await loadData();
+    S.last = d.code;
+    S.step = 3;
+    toast("Pre-registro guardado en MySQL: " + d.code);
+    render();
+  } else if (act === "newo") {
+    S.form = blankForm();
+    S.step = 1;
+    render();
+  } else if (act === "wtab") {
+    S.workerTab = t.dataset.v;
+    render();
+  } else if (act === "stab") {
+    S.superTab = t.dataset.v;
+    render();
+  } else if (act === "limpiarFiltros") {
+    S.filtros = { q: "", estado: "ALL", dest: "ALL", pesoMin: "", pesoMax: "", tarifaMin: "", fecha: "" };
+    S.paginaActual = 1;
+    render();
+  } else if (act === "pag") {
+    S.paginaActual += Number(t.dataset.v);
+    render();
+  } else if (act === "pick") {
+    const o = S.orders.find(x => x.code === t.dataset.code);
+    if (o) {
+      S.sel = o.code;
+      S.bal = String(o.pesoReal || o.peso);
+      S.recot = false;
+      render();
+    }
+  } else if (act === "manual") {
+    S.sel = "MANUAL";
+    render();
+  } else if (act === "msave") {
+    const g = id => document.getElementById(id).value.trim();
+    const d = await api("envios/manual", {
+      rem: g("mr"), con: g("mc"), cont: g("mt"), peso: g("mp"), dest: g("md")
+    });
+    await loadData();
+    S.sel = d.code;
+    toast("Envío manual admitido: " + d.code);
+    render();
+  } else if (act === "guardarEstado") {
+    const estado = document.getElementById("st-nuevo").value;
+    const ubicacion = document.getElementById("st-ubic").value.trim();
+    const motivo = document.getElementById("mot").value;
+    await api(`envios/${encodeURIComponent(S.sel)}/estado`, {
+      estado,
+      peso: num(S.bal),
+      recot: S.recot,
+      motivo,
+      ubicacion
+    });
+    await loadData();
+    toast(`Estado actualizado a ${estado}`);
+    render();
+  } else if (act === "selTablaBD") {
+    await cargarTablaBD(t.dataset.v);
+    render();
+  } else if (act === "excel") {
+    const tipo = t.dataset.tipo;
+    let url = `/api/admin/exportar?tipo=${encodeURIComponent(tipo)}&token=${encodeURIComponent(S.token)}`;
+    if (tipo === "pedidos_filtrados") {
+      const cods = filtrarPedidos().map(o => o.code).join(",");
+      url = `/api/admin/exportar?tipo=pedidos&codigos=${encodeURIComponent(cods)}&token=${encodeURIComponent(S.token)}`;
+    }
+    window.open(url, "_blank");
+    toast("Generando archivo Excel desde MySQL...");
+  }
+}
+
+render();
+</script>
+</body>
+</html>

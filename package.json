@@ -1,0 +1,14 @@
+{
+  "name": "smarttrack-shalom",
+  "version": "2.0.0",
+  "description": "Sistema integral de pre-registro, seguimiento y gestión logística SmartTrack Shalom",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "mysql2": "^3.11.5",
+    "xlsx": "^0.18.5"
+  }
+}
