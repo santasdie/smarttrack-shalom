@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="es">
 <head>
@@ -102,6 +101,13 @@ tr.selected{background:var(--sf-red)}
 .toast{position:fixed;bottom:20px;right:20px;background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:999;animation:fadein .2s}
 @keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 
+
+.sim-box{background:var(--sf2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:8px}
+.sim-track{width:100%;height:18px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+.sim-fill{height:100%;background:var(--ok);color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:width .35s ease}
+.notif-card{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--sf)}
+.notif-card.unread{background:#fffbeb;border-color:#fde68a}
+
 @media (max-width:900px){
   .cols,.home,.tiles,.g4{grid-template-columns:1fr}
   .g2,.g3{grid-template-columns:1fr}
@@ -168,8 +174,44 @@ const S = {
   paginaActual: 1,
   porPagina: 8,
   workerTab: "pedidos",
-  superTab: "dashboard"
+  superTab: "dashboard",
+  notifs: JSON.parse(localStorage.getItem("st_notifs") || "null") || [
+    { id: 1, code: "SH-482901", canal: "WEB", msg: "Tu envío SH-482901 fue registrado en Agencia Ilo (modo prueba).", hora: "Hoy · 08:15", leida: false },
+    { id: 2, code: "SH-482902", canal: "WHATSAPP", msg: "Alerta de prueba: tu paquete salió de Agencia Ilo rumbo a su agencia de destino.", hora: "Hoy · 09:05", leida: false }
+  ],
+  sim: { code: "SH-482901", running: false, elapsedSec: 0, maxSec: 210, stepIdx: 0 }
 };
+
+const SIM_ETAPAS = [
+  { pct: 0,   titulo: "Salida desde Agencia Ilo (0% — Inicio de prueba)", detalle: "Simulación de prueba sin distancia real · Duración máxima hasta destino lejano: 3 min 30 s (210 s)." },
+  { pct: 25,  titulo: "Tramo inicial Ilo → Sur / Moquegua (25% — En ruta de prueba)", detalle: "Avance simulado · Tiempo restante estimado de prueba: ~2 min 38 s." },
+  { pct: 60,  titulo: "Tramo intermedio Arequipa (60% — Más de la mitad del recorrido)", detalle: "Avance simulado · Tiempo restante estimado de prueba: ~1 min 24 s." },
+  { pct: 88,  titulo: "Muy cerca del destino lejano Cusco / Lima (88% — Último tramo)", detalle: "Avance simulado · Tiempo restante estimado de prueba: ~25 s." },
+  { pct: 100, titulo: "Llegada simulada a destino lejano (100% — Completado)", detalle: "Simulación finalizada en ≤ 3 min 30 s (sin distancia real)." }
+];
+
+let simTimer = null;
+
+function pushNotif(code, canal, msg) {
+  const id = S.notifs.length ? Math.max(...S.notifs.map(n => n.id)) + 1 : 1;
+  S.notifs.unshift({
+    id,
+    code: code || "GENERAL",
+    canal: canal || "WEB",
+    msg,
+    hora: new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) + " · Prueba",
+    leida: false
+  });
+  localStorage.setItem("st_notifs", JSON.stringify(S.notifs));
+}
+
+function saveNotifs() {
+  localStorage.setItem("st_notifs", JSON.stringify(S.notifs));
+}
+
+function unreadNotifsCount() {
+  return S.notifs.filter(n => !n.leida).length;
+}
 
 function blankForm() {
   return {
@@ -258,6 +300,7 @@ const NAV = [
   ["rastrea", "Rastrea tu envío"],
   ["tarifas", "Cotizador de tarifas"],
   ["agencias", "Agencias"],
+  ["notificaciones", "Notificaciones"],
   ["faq", "Preguntas frecuentes"]
 ];
 
@@ -265,7 +308,10 @@ function headerHtml(sub) {
   return `<header class="bar">
     <div><span class="logo">SHALOM</span> <span style="font-size:13px;opacity:.9">· ${esc(sub)}</span></div>
     <nav class="nav">
-      ${NAV.map(([k, t]) => `<button data-act="nav" data-v="${k}"${S.page === k ? ' aria-current="page"' : ""}>${t}</button>`).join("")}
+      ${NAV.map(([k, t]) => {
+        const badge = k === "notificaciones" && unreadNotifsCount() > 0 ? ` <span class="pill wr" style="margin-left:4px">${unreadNotifsCount()}</span>` : "";
+        return `<button data-act="nav" data-v="${k}"${S.page === k ? ' aria-current="page"' : ""}>${t}${badge}</button>`;
+      }).join("")}
     </nav>
     <div style="display:flex;gap:8px;align-items:center">
       <button class="btn-top" data-act="nav" data-v="cuenta">${S.user ? `Mi Panel (${esc(S.user.name.split(" ")[0])})` : "Iniciar sesión"}</button>
@@ -311,14 +357,15 @@ function publicView() {
       </div>
     </div>`;
   } else if (p === "rastrea") {
-    content = `<div class="card f" style="max-width:640px;margin:0 auto">
+    content = `<div class="card f" style="max-width:680px;margin:0 auto">
       <h2>Rastrea tu envío</h2>
-      <p class="m" style="margin:0">Ingresa tu código de seguimiento (ejemplo: <b>SH-482901</b>) para ver su ubicación e historial.</p>
+      <p class="m" style="margin:0">Ingresa tu código de seguimiento (ejemplo: <b>SH-482901</b>) para ver su ubicación, historial y probar la cercanía de entrega.</p>
       <div style="display:flex;gap:10px">
-        <input id="tk" placeholder="SH-482901" style="text-transform:uppercase">
+        <input id="tk" placeholder="SH-482901" value="${esc(S.sim.code)}" style="text-transform:uppercase">
         <button class="btn p" data-act="track">Rastrear</button>
       </div>
       <div id="tr"></div>
+      ${renderSimuladorCercania(S.sim.code)}
     </div>`;
   } else if (p === "tarifas") {
     const k = calcularTarifa(S.pubCot.p, S.pubCot.l, S.pubCot.a, S.pubCot.h);
@@ -342,6 +389,33 @@ function publicView() {
       <div>
         <div class="kv"><b>Agencia Ilo (Origen Principal)</b><span class="pill ok">Activa</span></div>
         ${CIUDADES.map(c => `<div class="kv"><b>Agencia ${c}</b><span class="m">Destino habilitado</span></div>`).join("")}
+      </div>
+    </div>`;
+  } else if (p === "notificaciones") {
+    content = `<div class="card f" style="max-width:780px;margin:0 auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+          <h2>🔔 Notificaciones de Envío (Modo Prueba)</h2>
+          <p class="m" style="margin:0">Alertas simuladas de estado, salida de Agencia Ilo y cercanía de llegada.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn p sm" data-act="notifSimular">+ Simular notificación de prueba</button>
+          <button class="btn sm" data-act="notifLeerTodas">Marcar todas como leídas</button>
+        </div>
+      </div>
+      <div class="f">
+        ${S.notifs.length ? S.notifs.map(n => `<div class="notif-card${n.leida ? "" : " unread"}">
+          <div style="flex:1;min-width:240px">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="pill ${n.leida ? "ok" : "wr"}">${n.leida ? "Leída" : "Nueva"}</span>
+              <span class="pill info">${esc(n.canal)}</span>
+              <b>${esc(n.code)}</b>
+              <span class="m">${esc(n.hora)}</span>
+            </div>
+            <div style="margin-top:6px;font-size:14px">${esc(n.msg)}</div>
+          </div>
+          ${n.leida ? "" : `<button class="btn sm" data-act="notifLeer" data-id="${n.id}">Marcar leída</button>`}
+        </div>`).join("") : `<p class="m">No hay notificaciones registradas.</p>`}
       </div>
     </div>`;
   } else if (p === "faq") {
@@ -569,6 +643,33 @@ function clientView() {
         </div>
       </div>`;
     }
+  } else if (S.tab === "notifs") {
+    body = `<div class="card f">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+          <h2>🔔 Mis Notificaciones (Modo Prueba)</h2>
+          <p class="m" style="margin:0">Alertas automáticas y de prueba asociadas a tus envíos.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn p sm" data-act="notifSimular">+ Simular notificación de prueba</button>
+          <button class="btn sm" data-act="notifLeerTodas">Marcar todas como leídas</button>
+        </div>
+      </div>
+      <div class="f">
+        ${S.notifs.length ? S.notifs.map(n => `<div class="notif-card${n.leida ? "" : " unread"}">
+          <div style="flex:1;min-width:240px">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="pill ${n.leida ? "ok" : "wr"}">${n.leida ? "Leída" : "Nueva"}</span>
+              <span class="pill info">${esc(n.canal)}</span>
+              <b>${esc(n.code)}</b>
+              <span class="m">${esc(n.hora)}</span>
+            </div>
+            <div style="margin-top:6px;font-size:14px">${esc(n.msg)}</div>
+          </div>
+          ${n.leida ? "" : `<button class="btn sm" data-act="notifLeer" data-id="${n.id}">Marcar leída</button>`}
+        </div>`).join("") : `<p class="m">No hay notificaciones registradas.</p>`}
+      </div>
+    </div>`;
   } else if (S.tab === "perfil") {
     const totalGastado = mine.reduce((acc, o) => acc + o.pagado, 0);
     const celActual = S.user.cel || (mine[0] && mine[0].cel) || "";
@@ -598,10 +699,37 @@ function clientView() {
     <div class="tabs">
       <button class="btn${S.tab === "mine" ? " p" : ""}" data-act="tab" data-v="mine">📦 Mis pedidos (${mine.length})</button>
       <button class="btn${S.tab === "new" ? " p" : ""}" data-act="tab" data-v="new">➕ Nuevo pre-registro</button>
+      <button class="btn${S.tab === "notifs" ? " p" : ""}" data-act="tab" data-v="notifs">🔔 Notificaciones (${unreadNotifsCount()})</button>
       <button class="btn${S.tab === "perfil" ? " p" : ""}" data-act="tab" data-v="perfil">👤 Mi perfil</button>
     </div>
     ${body}
   </main>`;
+}
+
+
+function renderSimuladorCercania(codeSugerido) {
+  const code = codeSugerido || S.sim.code || "SH-482901";
+  const pct = Math.min(100, Math.round((S.sim.elapsedSec / S.sim.maxSec) * 100));
+  const rem = Math.max(0, S.sim.maxSec - S.sim.elapsedSec);
+  const mins = Math.floor(rem / 60);
+  const secs = rem % 60;
+  const stage = [...SIM_ETAPAS].reverse().find(s => pct >= s.pct) || SIM_ETAPAS[0];
+
+  return `<div class="sim-box f">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <b>📍 Prueba de cercanía: ¿Qué tan cerca está tu pedido? (${esc(code)})</b>
+      <span class="pill ${pct >= 100 ? "ok" : "info"}">${S.sim.running ? `Simulando (${mins}m ${secs}s rest.)` : (pct >= 100 ? "Completado (100%)" : "Modo Prueba · Máx. 3–4 min")}</span>
+    </div>
+    <p class="m" style="margin:0">Recorrido simulado desde <b>Agencia Ilo</b> hasta el destino más lejano (<b>Cusco / Lima</b>) sin distancias geográficas reales. Duración máxima: <b>3 min 30 s</b> (210 s), con opción de salto por tramos para la demo.</p>
+    <div class="sim-track"><div class="sim-fill" style="width:${pct}%">${pct}%</div></div>
+    <div style="font-size:13.5px"><b>${esc(stage.titulo)}</b></div>
+    <div class="m" style="margin-top:-8px">${esc(stage.detalle)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn p sm" data-act="simToggle" data-code="${esc(code)}">${S.sim.running ? "⏸ Pausar simulación" : "🚚 ¿Qué tan cerca está tu pedido?"}</button>
+      <button class="btn navy sm" data-act="simStep" data-code="${esc(code)}">⏩ Avanzar siguiente tramo (demo)</button>
+      <button class="btn sm" data-act="simReset" data-code="${esc(code)}">↺ Reiniciar</button>
+    </div>
+  </div>`;
 }
 
 function renderModalRastreo(data) {
@@ -626,6 +754,7 @@ function renderModalRastreo(data) {
         <div class="m">📍 ${esc(h.ubicacion)} · Registrado por: ${esc(h.responsable)}</div>
       </div>`).join("")}
     </div>
+    ${renderSimuladorCercania(data.code)}
   </div>`;
 }
 
@@ -1419,6 +1548,7 @@ async function handleAction(act, t) {
     await loadData();
     S.last = d.code;
     S.step = 3;
+    pushNotif(d.code, "WEB", `Pre-registro ${d.code} hacia ${S.form.dest} confirmado (modo prueba).`);
     toast("Pre-registro guardado en MySQL: " + d.code);
     render();
   } else if (act === "newo") {
@@ -1485,6 +1615,7 @@ async function handleAction(act, t) {
       ubicacion
     });
     await loadData();
+    pushNotif(S.sel, "WHATSAPP", `Actualización de estado: el envío ${S.sel} pasó a "${estado}" (${ubicacion || "Agencia"}).`);
     toast(`Estado actualizado a ${estado}`);
     render();
   } else if (act === "selTablaBD") {
@@ -1499,6 +1630,63 @@ async function handleAction(act, t) {
     }
     window.open(url, "_blank");
     toast("Generando archivo Excel desde MySQL...");
+  } else if (act === "notifLeer") {
+    const id = Number(t.dataset.id);
+    const it = S.notifs.find(n => n.id === id);
+    if (it) it.leida = true;
+    saveNotifs();
+    render();
+  } else if (act === "notifLeerTodas") {
+    S.notifs.forEach(n => n.leida = true);
+    saveNotifs();
+    toast("Todas las notificaciones marcadas como leídas");
+    render();
+  } else if (act === "notifSimular") {
+    const code = (S.orders[0] && S.orders[0].code) || S.sim.code || "SH-482901";
+    pushNotif(code, "WHATSAPP", `Notificación de prueba: el paquete ${code} avanza en ruta desde Agencia Ilo.`);
+    toast("Nueva notificación de prueba generada");
+    render();
+  } else if (act === "simToggle") {
+    const code = (t.dataset.code || S.sim.code || "SH-482901").toUpperCase();
+    S.sim.code = code;
+    if (S.sim.running) {
+      clearInterval(simTimer);
+      S.sim.running = false;
+      render();
+      return;
+    }
+    if (S.sim.elapsedSec >= S.sim.maxSec) S.sim.elapsedSec = 0;
+    S.sim.running = true;
+    pushNotif(code, "APP", `Iniciaste la prueba de cercanía para ${code} (máx. 3 min 30 s sin distancia real).`);
+    render();
+    simTimer = setInterval(() => {
+      S.sim.elapsedSec += 1;
+      if (S.sim.elapsedSec >= S.sim.maxSec) {
+        S.sim.elapsedSec = S.sim.maxSec;
+        S.sim.running = false;
+        clearInterval(simTimer);
+        pushNotif(code, "WHATSAPP", `Prueba de cercanía completada (100%): ${code} llegó al destino simulado.`);
+      }
+      render();
+    }, 1000);
+  } else if (act === "simStep") {
+    const code = (t.dataset.code || S.sim.code || "SH-482901").toUpperCase();
+    S.sim.code = code;
+    if (S.sim.running) {
+      clearInterval(simTimer);
+      S.sim.running = false;
+    }
+    S.sim.stepIdx = Math.min(SIM_ETAPAS.length - 1, S.sim.stepIdx + 1);
+    const st = SIM_ETAPAS[S.sim.stepIdx];
+    S.sim.elapsedSec = Math.round((st.pct / 100) * S.sim.maxSec);
+    pushNotif(code, "WEB", `Demo rápida (${st.pct}%): ${st.titulo}`);
+    render();
+  } else if (act === "simReset") {
+    if (simTimer) clearInterval(simTimer);
+    S.sim.running = false;
+    S.sim.elapsedSec = 0;
+    S.sim.stepIdx = 0;
+    render();
   }
 }
 
