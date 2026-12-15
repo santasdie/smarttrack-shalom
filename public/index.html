@@ -176,7 +176,7 @@ const S = {
   workerTab: "pedidos",
   superTab: "dashboard",
   notifs: JSON.parse(localStorage.getItem("st_notifs") || "null") || [],
-  recorridos: JSON.parse(localStorage.getItem("st_recorridos") || "null") || {},
+  recorridos: {},
   sim: { code: "SH-482901", dest: "Cusco", running: false, elapsedSec: 0, totalSec: 45, fase: "Listo" }
 };
 
@@ -1786,8 +1786,7 @@ async function handleAction(act, t) {
     S.sim.dest = dest;
     S.sim.totalSec = totalSec;
     S.sim.elapsedSec = 1;
-    S.recorridos[code] = { code, dest, totalSec, elapsedSec: 1, cercaNotif: false, llegoNotif: false };
-    saveRecorridos();
+    S.recorridos[code] = { code, dest, totalSec, elapsedSec: 1, partidaNotif: false, cercaNotif: false, llegoNotif: false };
 
     if (puedeRecibirNotificaciones()) {
       pushNotif(code, "APP", `El producto ${code} ya partió de Agencia Ilo rumbo a ${dest} (tiempo estimado: ${totalSec} s).`);
@@ -1820,15 +1819,21 @@ async function handleAction(act, t) {
       render();
     }, 1000);
   } else if (act === "simAvanzar20") {
+    if (simTimer) clearInterval(simTimer);
+    const selDest = document.getElementById("sim-dest-sel");
     const code = (t.dataset.code || S.sim.code || "SH-482901").toUpperCase();
-    const r = S.recorridos[code] || {
-      code,
-      dest: S.sim.dest || "Cusco",
-      totalSec: calcularTiempoEstimadoAleatorio(S.sim.dest || "Cusco"),
-      elapsedSec: 0,
-      cercaNotif: false,
-      llegoNotif: false
-    };
+    const dest = (selDest && selDest.value) || (S.recorridos[code] && S.recorridos[code].dest) || S.sim.dest || "Cusco";
+    let r = S.recorridos[code];
+    if (!r || r.llegoNotif || r.elapsedSec >= r.totalSec) {
+      r = {
+        code,
+        dest,
+        totalSec: calcularTiempoEstimadoAleatorio(dest),
+        elapsedSec: 0,
+        cercaNotif: false,
+        llegoNotif: false
+      };
+    }
     r.elapsedSec = Math.min(r.totalSec, r.elapsedSec + 20);
     const pct = Math.round((r.elapsedSec / r.totalSec) * 100);
     if (r.elapsedSec > 0 && pct < 65 && puedeRecibirNotificaciones()) {
