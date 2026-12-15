@@ -175,42 +175,86 @@ const S = {
   porPagina: 8,
   workerTab: "pedidos",
   superTab: "dashboard",
-  notifs: JSON.parse(localStorage.getItem("st_notifs") || "null") || [
-    { id: 1, code: "SH-482901", canal: "WEB", msg: "Tu envío SH-482901 fue registrado en Agencia Ilo (modo prueba).", hora: "Hoy · 08:15", leida: false },
-    { id: 2, code: "SH-482902", canal: "WHATSAPP", msg: "Alerta de prueba: tu paquete salió de Agencia Ilo rumbo a su agencia de destino.", hora: "Hoy · 09:05", leida: false }
-  ],
-  sim: { code: "SH-482901", running: false, elapsedSec: 0, maxSec: 210, stepIdx: 0 }
+  notifs: JSON.parse(localStorage.getItem("st_notifs") || "null") || [],
+  recorridos: JSON.parse(localStorage.getItem("st_recorridos") || "null") || {},
+  sim: { code: "SH-482901", dest: "Cusco", running: false, elapsedSec: 0, totalSec: 45, fase: "Listo" }
 };
 
-const SIM_ETAPAS = [
-  { pct: 0,   titulo: "Salida desde Agencia Ilo (0% — Inicio de prueba)", detalle: "Simulación de prueba sin distancia real · Duración máxima hasta destino lejano: 3 min 30 s (210 s)." },
-  { pct: 25,  titulo: "Tramo inicial Ilo → Sur / Moquegua (25% — En ruta de prueba)", detalle: "Avance simulado · Tiempo restante estimado de prueba: ~2 min 38 s." },
-  { pct: 60,  titulo: "Tramo intermedio Arequipa (60% — Más de la mitad del recorrido)", detalle: "Avance simulado · Tiempo restante estimado de prueba: ~1 min 24 s." },
-  { pct: 88,  titulo: "Muy cerca del destino lejano Cusco / Lima (88% — Último tramo)", detalle: "Avance simulado · Tiempo restante estimado de prueba: ~25 s." },
-  { pct: 100, titulo: "Llegada simulada a destino lejano (100% — Completado)", detalle: "Simulación finalizada en ≤ 3 min 30 s (sin distancia real)." }
-];
+const DISTANCIA_FACTOR = {
+  "Moquegua": { base: 20, span: 10 },
+  "Tacna":    { base: 24, span: 12 },
+  "Arequipa": { base: 36, span: 15 },
+  "Lima":     { base: 55, span: 20 },
+  "Cusco":    { base: 65, span: 25 }
+};
+
+function calcularTiempoEstimadoAleatorio(destino) {
+  const cfg = DISTANCIA_FACTOR[destino] || { base: 25, span: 15 };
+  const jitter = Math.floor(Math.random() * (cfg.span + 1));
+  return cfg.base + jitter; // en segundos (más lejos = más tiempo, con variación aleatoria)
+}
+
+function reproducirSonidoLlegada() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notas = [523.25, 659.25, 783.99, 1046.5];
+    notas.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.13);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.13);
+      gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + idx * 0.13 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.13 + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.13);
+      osc.stop(ctx.currentTime + idx * 0.13 + 0.3);
+    });
+  } catch (_) {}
+}
 
 let simTimer = null;
 
-function pushNotif(code, canal, msg) {
-  const id = S.notifs.length ? Math.max(...S.notifs.map(n => n.id)) + 1 : 1;
-  S.notifs.unshift({
-    id,
-    code: code || "GENERAL",
-    canal: canal || "WEB",
-    msg,
-    hora: new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }) + " · Prueba",
-    leida: false
-  });
-  localStorage.setItem("st_notifs", JSON.stringify(S.notifs));
+function puedeRecibirNotificaciones() {
+  return Boolean(S.user);
 }
 
 function saveNotifs() {
   localStorage.setItem("st_notifs", JSON.stringify(S.notifs));
 }
 
+function saveRecorridos() {
+  localStorage.setItem("st_recorridos", JSON.stringify(S.recorridos));
+}
+
+function pushNotif(code, canal, msg) {
+  if (!puedeRecibirNotificaciones()) return false;
+  const id = S.notifs.length ? Math.max(...S.notifs.map(n => n.id)) + 1 : 1;
+  S.notifs.unshift({
+    id,
+    usuario: S.user.email || S.user.name,
+    rol: S.user.role,
+    code: code || "GENERAL",
+    canal: canal || "WEB",
+    msg,
+    hora: new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" }),
+    leida: false
+  });
+  saveNotifs();
+  return true;
+}
+
+function misNotifs() {
+  if (!puedeRecibirNotificaciones()) return [];
+  const u = S.user.email || S.user.name;
+  return S.notifs.filter(n => !n.usuario || n.usuario === u || S.user.role === "supervisor");
+}
+
 function unreadNotifsCount() {
-  return S.notifs.filter(n => !n.leida).length;
+  return misNotifs().filter(n => !n.leida).length;
 }
 
 function blankForm() {
@@ -403,8 +447,8 @@ function publicView() {
           <button class="btn sm" data-act="notifLeerTodas">Marcar todas como leídas</button>
         </div>
       </div>
-      <div class="f">
-        ${S.notifs.length ? S.notifs.map(n => `<div class="notif-card${n.leida ? "" : " unread"}">
+      ${!S.user ? `<div class="msg bad">No tienes sesión iniciada: no puedes recibir ni ver notificaciones sin una cuenta. <button class="btn sm" data-act="nav" data-v="cuenta">Iniciar sesión / Crear cuenta</button></div>` : `<div class="f">
+        ${misNotifs().length ? misNotifs().map(n => `<div class="notif-card${n.leida ? "" : " unread"}">
           <div style="flex:1;min-width:240px">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <span class="pill ${n.leida ? "ok" : "wr"}">${n.leida ? "Leída" : "Nueva"}</span>
@@ -415,8 +459,8 @@ function publicView() {
             <div style="margin-top:6px;font-size:14px">${esc(n.msg)}</div>
           </div>
           ${n.leida ? "" : `<button class="btn sm" data-act="notifLeer" data-id="${n.id}">Marcar leída</button>`}
-        </div>`).join("") : `<p class="m">No hay notificaciones registradas.</p>`}
-      </div>
+        </div>`).join("") : `<p class="m">No tienes notificaciones nuevas por el momento.</p>`}
+      </div>`}
     </div>`;
   } else if (p === "faq") {
     content = `<div class="card f" style="max-width:760px;margin:0 auto">
@@ -656,7 +700,7 @@ function clientView() {
         </div>
       </div>
       <div class="f">
-        ${S.notifs.length ? S.notifs.map(n => `<div class="notif-card${n.leida ? "" : " unread"}">
+        ${misNotifs().length ? misNotifs().map(n => `<div class="notif-card${n.leida ? "" : " unread"}">
           <div style="flex:1;min-width:240px">
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <span class="pill ${n.leida ? "ok" : "wr"}">${n.leida ? "Leída" : "Nueva"}</span>
@@ -708,25 +752,59 @@ function clientView() {
 
 
 function renderSimuladorCercania(codeSugerido) {
-  const code = codeSugerido || S.sim.code || "SH-482901";
-  const pct = Math.min(100, Math.round((S.sim.elapsedSec / S.sim.maxSec) * 100));
-  const rem = Math.max(0, S.sim.maxSec - S.sim.elapsedSec);
-  const mins = Math.floor(rem / 60);
-  const secs = rem % 60;
-  const stage = [...SIM_ETAPAS].reverse().find(s => pct >= s.pct) || SIM_ETAPAS[0];
+  const code = (codeSugerido || S.sim.code || "SH-482901").toUpperCase();
+  const rec = S.recorridos[code];
+  const totalSec = rec ? rec.totalSec : S.sim.totalSec;
+  const elapsedSec = rec ? rec.elapsedSec : S.sim.elapsedSec;
+  const dest = rec ? rec.dest : S.sim.dest;
+  const pct = Math.min(100, Math.round((elapsedSec / Math.max(1, totalSec)) * 100));
+  const rem = Math.max(0, totalSec - elapsedSec);
+
+  let estadoRuta = "En Agencia Ilo (listo para partir)";
+  let avisoRuta = `Tiempo estimado aleatorio para ${dest}: ${totalSec} s (según distancia desde Ilo).`;
+  if (elapsedSec > 0 && pct < 65) {
+    estadoRuta = `El producto ya partió de Agencia Ilo hacia ${dest}`;
+    avisoRuta = `En trayecto · Tiempo estimado restante: ${rem} s (duración total estimada: ${totalSec} s).`;
+  } else if (pct >= 65 && pct < 100) {
+    estadoRuta = `El producto está cerca de llegar a ${dest}`;
+    avisoRuta = `¡Cerca del destino! · Tiempo estimado restante: ${rem} s.`;
+  } else if (pct >= 100) {
+    estadoRuta = `El producto ya llegó a Agencia ${dest}`;
+    avisoRuta = `Entrega simulada completada en ${totalSec} s.`;
+  }
+
+  const esPersonal = S.user && (S.user.role === "trabajador" || S.user.role === "supervisor");
+  const opcionesPedidos = S.orders.length
+    ? S.orders.map(o => `<option value="${esc(o.code)}"${o.code === code ? " selected" : ""}>${esc(o.code)} · Ilo ➔ ${esc(o.dest)} (${esc(o.estado)})</option>`).join("")
+    : `<option value="${esc(code)}">${esc(code)} · Ilo ➔ ${esc(dest)}</option>`;
 
   return `<div class="sim-box f">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <b>📍 Prueba de cercanía: ¿Qué tan cerca está tu pedido? (${esc(code)})</b>
-      <span class="pill ${pct >= 100 ? "ok" : "info"}">${S.sim.running ? `Simulando (${mins}m ${secs}s rest.)` : (pct >= 100 ? "Completado (100%)" : "Modo Prueba · Máx. 3–4 min")}</span>
+      <b>🚚 Recorrido y cercanía: ¿Qué tan cerca está tu pedido? (${esc(code)})</b>
+      <span class="pill ${pct >= 100 ? "ok" : (pct > 0 ? "info" : "wr")}">${esc(estadoRuta)}</span>
     </div>
-    <p class="m" style="margin:0">Recorrido simulado desde <b>Agencia Ilo</b> hasta el destino más lejano (<b>Cusco / Lima</b>) sin distancias geográficas reales. Duración máxima: <b>3 min 30 s</b> (210 s), con opción de salto por tramos para la demo.</p>
+    ${esPersonal ? `<div class="g2">
+      <div>
+        <label>Seleccionar pedido / recorrido (Trabajador y Supervisor)</label>
+        <select id="sim-pedido-sel">${opcionesPedidos}</select>
+      </div>
+      <div>
+        <label>Destino para estimación por distancia</label>
+        <select id="sim-dest-sel">
+          ${CIUDADES.map(c => `<option value="${c}"${c === dest ? " selected" : ""}>${c} (base ${DISTANCIA_FACTOR[c].base}s)</option>`).join("")}
+        </select>
+      </div>
+    </div>` : `<div class="m" style="margin:0">Ruta: <b>Agencia Ilo</b> ➔ <b>${esc(dest)}</b> · Tiempo estimado aleatorio: <b>${totalSec} s</b></div>`}
+
     <div class="sim-track"><div class="sim-fill" style="width:${pct}%">${pct}%</div></div>
-    <div style="font-size:13.5px"><b>${esc(stage.titulo)}</b></div>
-    <div class="m" style="margin-top:-8px">${esc(stage.detalle)}</div>
+    <div style="font-size:13.5px"><b>${esc(estadoRuta)}</b></div>
+    <div class="m" style="margin-top:-8px">${esc(avisoRuta)}</div>
+    ${!S.user ? `<div class="msg wr">Inicia sesión con tu cuenta para recibir notificaciones de partida, cercanía y llegada.</div>` : ""}
+
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn p sm" data-act="simToggle" data-code="${esc(code)}">${S.sim.running ? "⏸ Pausar simulación" : "🚚 ¿Qué tan cerca está tu pedido?"}</button>
-      <button class="btn navy sm" data-act="simStep" data-code="${esc(code)}">⏩ Avanzar siguiente tramo (demo)</button>
+      <button class="btn p sm" data-act="simIniciar" data-code="${esc(code)}">▶ Iniciar recorrido (tiempo aleatorio)</button>
+      <button class="btn navy sm" data-act="simAvanzar20" data-code="${esc(code)}">⏩ Avanzar tramo (+20 s)</button>
+      <button class="btn sm" data-act="simLlegarYa" data-code="${esc(code)}">🔔 Simular llegada + sonido</button>
       <button class="btn sm" data-act="simReset" data-code="${esc(code)}">↺ Reiniciar</button>
     </div>
   </div>`;
@@ -868,6 +946,8 @@ function workerView() {
         <section id="det">${renderDetalleTrabajador()}</section>
       </div>
     </div>`;
+  } else if (S.workerTab === "recorridos") {
+    body = renderPanelRecorridosPersonal();
   } else {
     const clientes = S.personas.clientes || [];
     body = `<div class="card f">
@@ -907,6 +987,7 @@ function workerView() {
   return headerHtml("Panel Operativo · Trabajador") + `<main class="wrap">
     <div class="tabs">
       <button class="btn${S.workerTab === "pedidos" ? " p" : ""}" data-act="wtab" data-v="pedidos">📋 Gestión de Pedidos (${S.orders.length})</button>
+      <button class="btn${S.workerTab === "recorridos" ? " p" : ""}" data-act="wtab" data-v="recorridos">🚚 Recorridos (${Object.keys(S.recorridos).length})</button>
       <button class="btn${S.workerTab === "clientes" ? " p" : ""}" data-act="wtab" data-v="clientes">👥 Clientes Registrados (${(S.personas.clientes || []).length})</button>
     </div>
     ${body}
@@ -999,6 +1080,42 @@ function renderDetalleTrabajador() {
 // ==========================================
 // 10. PANEL DEL SUPERVISOR / ADMINISTRADOR
 // ==========================================
+
+function renderPanelRecorridosPersonal() {
+  const lista = Object.values(S.recorridos);
+  return `<div class="f">
+    <div class="card f">
+      <h2>🚚 Recorridos y Cercanía de Pedidos (Vista Operativa)</h2>
+      <p class="m" style="margin:0">Visualización compartida para Trabajador y Supervisor: tiempos estimados aleatorios según distancia desde Agencia Ilo, partida, cercanía y llegada.</p>
+      ${renderSimuladorCercania(S.sim.code)}
+    </div>
+    <div class="card f">
+      <h3>Recorridos registrados (${lista.length})</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Código</th><th>Destino</th><th>Tiempo estimado</th><th>Avance</th><th>Estado del recorrido</th><th>Acción</th></tr>
+          </thead>
+          <tbody>
+            ${lista.map(r => {
+              const p = Math.min(100, Math.round((r.elapsedSec / Math.max(1, r.totalSec)) * 100));
+              const estTxt = p >= 100 ? "Ya llegó" : (p >= 65 ? "Cerca de llegar" : (r.elapsedSec > 0 ? "Ya partió" : "En origen Ilo"));
+              return `<tr>
+                <td><b>${esc(r.code)}</b></td>
+                <td>Ilo ➔ ${esc(r.dest)}</td>
+                <td>${r.totalSec} s</td>
+                <td>${p}% (${r.elapsedSec}s)</td>
+                <td><span class="pill ${p >= 100 ? "ok" : "info"}">${estTxt}</span></td>
+                <td><button class="btn sm" data-act="simAvanzar20" data-code="${esc(r.code)}">+20 s</button></td>
+              </tr>`;
+            }).join("") || `<tr><td colspan="6" class="m">Aún no se ha iniciado ningún recorrido. Usa el simulador de arriba para iniciar uno.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>`;
+}
+
 function superView() {
   const count = est => S.orders.filter(o => o.estado === est).length;
   const totalIngresos = S.orders.reduce((s, o) => s + o.pagado, 0);
@@ -1108,6 +1225,8 @@ function superView() {
         </table>
       </div>
     </div>`;
+  } else if (S.superTab === "recorridos") {
+    body = renderPanelRecorridosPersonal();
   } else if (S.superTab === "personas") {
     body = `<div class="f">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
@@ -1262,6 +1381,7 @@ function superView() {
     <div class="tabs">
       <button class="btn${S.superTab === "dashboard" ? " p" : ""}" data-act="stab" data-v="dashboard">📊 Dashboard</button>
       <button class="btn${S.superTab === "pedidos" ? " p" : ""}" data-act="stab" data-v="pedidos">📦 Pedidos (${S.orders.length})</button>
+      <button class="btn${S.superTab === "recorridos" ? " p" : ""}" data-act="stab" data-v="recorridos">🚚 Recorridos (${Object.keys(S.recorridos).length})</button>
       <button class="btn${S.superTab === "personas" ? " p" : ""}" data-act="stab" data-v="personas">👥 Clientes y Trabajadores</button>
       <button class="btn${S.superTab === "bitacora" ? " p" : ""}" data-act="stab" data-v="bitacora">📜 Auditoría</button>
       <button class="btn${S.superTab === "bd" ? " p" : ""}" data-act="stab" data-v="bd">🗄️ Base de datos</button>
@@ -1631,61 +1751,136 @@ async function handleAction(act, t) {
     window.open(url, "_blank");
     toast("Generando archivo Excel desde MySQL...");
   } else if (act === "notifLeer") {
+    if (!puedeRecibirNotificaciones()) { alert("Inicia sesión con tu cuenta primero."); return; }
     const id = Number(t.dataset.id);
     const it = S.notifs.find(n => n.id === id);
     if (it) it.leida = true;
     saveNotifs();
     render();
   } else if (act === "notifLeerTodas") {
-    S.notifs.forEach(n => n.leida = true);
+    if (!puedeRecibirNotificaciones()) { alert("Inicia sesión con tu cuenta primero."); return; }
+    misNotifs().forEach(n => n.leida = true);
     saveNotifs();
     toast("Todas las notificaciones marcadas como leídas");
     render();
   } else if (act === "notifSimular") {
-    const code = (S.orders[0] && S.orders[0].code) || S.sim.code || "SH-482901";
-    pushNotif(code, "WHATSAPP", `Notificación de prueba: el paquete ${code} avanza en ruta desde Agencia Ilo.`);
-    toast("Nueva notificación de prueba generada");
-    render();
-  } else if (act === "simToggle") {
-    const code = (t.dataset.code || S.sim.code || "SH-482901").toUpperCase();
-    S.sim.code = code;
-    if (S.sim.running) {
-      clearInterval(simTimer);
-      S.sim.running = false;
-      render();
+    if (!puedeRecibirNotificaciones()) {
+      alert("No puedes recibir notificaciones si no tienes una cuenta iniciada.");
       return;
     }
-    if (S.sim.elapsedSec >= S.sim.maxSec) S.sim.elapsedSec = 0;
-    S.sim.running = true;
-    pushNotif(code, "APP", `Iniciaste la prueba de cercanía para ${code} (máx. 3 min 30 s sin distancia real).`);
+    const code = (S.orders[0] && S.orders[0].code) || S.sim.code || "SH-482901";
+    const dest = (S.orders[0] && S.orders[0].dest) || S.sim.dest || "Cusco";
+    const est = calcularTiempoEstimadoAleatorio(dest);
+    pushNotif(code, "WHATSAPP", `El producto ${code} ya partió de Agencia Ilo hacia ${dest} (tiempo estimado aleatorio: ${est} s).`);
+    toast("Notificación registrada en tu cuenta");
+    render();
+  } else if (act === "simIniciar") {
+    const selPedido = document.getElementById("sim-pedido-sel");
+    const selDest = document.getElementById("sim-dest-sel");
+    const code = ((selPedido && selPedido.value) || t.dataset.code || S.sim.code || "SH-482901").toUpperCase();
+    const ordenMatch = S.orders.find(o => o.code === code);
+    const dest = (selDest && selDest.value) || (ordenMatch && ordenMatch.dest) || S.sim.dest || "Cusco";
+    const totalSec = calcularTiempoEstimadoAleatorio(dest);
+
+    S.sim.code = code;
+    S.sim.dest = dest;
+    S.sim.totalSec = totalSec;
+    S.sim.elapsedSec = 1;
+    S.recorridos[code] = { code, dest, totalSec, elapsedSec: 1, cercaNotif: false, llegoNotif: false };
+    saveRecorridos();
+
+    if (puedeRecibirNotificaciones()) {
+      pushNotif(code, "APP", `El producto ${code} ya partió de Agencia Ilo rumbo a ${dest} (tiempo estimado: ${totalSec} s).`);
+    } else {
+      toast("Inicia sesión para recibir notificaciones en tu cuenta");
+    }
+
+    if (simTimer) clearInterval(simTimer);
     render();
     simTimer = setInterval(() => {
-      S.sim.elapsedSec += 1;
-      if (S.sim.elapsedSec >= S.sim.maxSec) {
-        S.sim.elapsedSec = S.sim.maxSec;
-        S.sim.running = false;
-        clearInterval(simTimer);
-        pushNotif(code, "WHATSAPP", `Prueba de cercanía completada (100%): ${code} llegó al destino simulado.`);
+      const r = S.recorridos[code];
+      if (!r) { clearInterval(simTimer); return; }
+      r.elapsedSec = Math.min(r.totalSec, r.elapsedSec + 1);
+      const pct = Math.round((r.elapsedSec / r.totalSec) * 100);
+      if (pct >= 65 && !r.cercaNotif) {
+        r.cercaNotif = true;
+        if (puedeRecibirNotificaciones()) {
+          pushNotif(code, "WHATSAPP", `El producto ${code} está cerca de llegar a ${r.dest} (${Math.max(1, r.totalSec - r.elapsedSec)} s aprox.).`);
+        }
       }
+      if (r.elapsedSec >= r.totalSec && !r.llegoNotif) {
+        r.llegoNotif = true;
+        clearInterval(simTimer);
+        reproducirSonidoLlegada();
+        if (puedeRecibirNotificaciones()) {
+          pushNotif(code, "APP", `El producto ${code} ya llegó a Agencia ${r.dest}.`);
+        }
+      }
+      saveRecorridos();
       render();
     }, 1000);
-  } else if (act === "simStep") {
+  } else if (act === "simAvanzar20") {
     const code = (t.dataset.code || S.sim.code || "SH-482901").toUpperCase();
-    S.sim.code = code;
-    if (S.sim.running) {
-      clearInterval(simTimer);
-      S.sim.running = false;
+    const r = S.recorridos[code] || {
+      code,
+      dest: S.sim.dest || "Cusco",
+      totalSec: calcularTiempoEstimadoAleatorio(S.sim.dest || "Cusco"),
+      elapsedSec: 0,
+      cercaNotif: false,
+      llegoNotif: false
+    };
+    r.elapsedSec = Math.min(r.totalSec, r.elapsedSec + 20);
+    const pct = Math.round((r.elapsedSec / r.totalSec) * 100);
+    if (r.elapsedSec > 0 && pct < 65 && puedeRecibirNotificaciones()) {
+      pushNotif(code, "WEB", `El producto ${code} ya partió hacia ${r.dest} (${pct}% del recorrido estimado).`);
     }
-    S.sim.stepIdx = Math.min(SIM_ETAPAS.length - 1, S.sim.stepIdx + 1);
-    const st = SIM_ETAPAS[S.sim.stepIdx];
-    S.sim.elapsedSec = Math.round((st.pct / 100) * S.sim.maxSec);
-    pushNotif(code, "WEB", `Demo rápida (${st.pct}%): ${st.titulo}`);
+    if (pct >= 65 && !r.cercaNotif) {
+      r.cercaNotif = true;
+      if (puedeRecibirNotificaciones()) {
+        pushNotif(code, "WHATSAPP", `El producto ${code} está cerca de llegar a ${r.dest} (${pct}%).`);
+      }
+    }
+    if (r.elapsedSec >= r.totalSec && !r.llegoNotif) {
+      r.llegoNotif = true;
+      if (simTimer) clearInterval(simTimer);
+      reproducirSonidoLlegada();
+      if (puedeRecibirNotificaciones()) {
+        pushNotif(code, "APP", `El producto ${code} ya llegó a Agencia ${r.dest}.`);
+      }
+    }
+    S.recorridos[code] = r;
+    S.sim.code = code;
+    saveRecorridos();
+    render();
+  } else if (act === "simLlegarYa") {
+    if (simTimer) clearInterval(simTimer);
+    const code = (t.dataset.code || S.sim.code || "SH-482901").toUpperCase();
+    const r = S.recorridos[code] || {
+      code,
+      dest: S.sim.dest || "Cusco",
+      totalSec: calcularTiempoEstimadoAleatorio(S.sim.dest || "Cusco"),
+      elapsedSec: 0,
+      cercaNotif: false,
+      llegoNotif: false
+    };
+    r.elapsedSec = r.totalSec;
+    r.llegoNotif = true;
+    S.recorridos[code] = r;
+    S.sim.code = code;
+    saveRecorridos();
+    reproducirSonidoLlegada();
+    if (puedeRecibirNotificaciones()) {
+      pushNotif(code, "APP", `El producto ${code} ya llegó a Agencia ${r.dest}.`);
+    } else {
+      toast("Llegada simulada (inicia sesión para guardar notificaciones en cuenta)");
+    }
     render();
   } else if (act === "simReset") {
     if (simTimer) clearInterval(simTimer);
-    S.sim.running = false;
+    const code = (t.dataset.code || S.sim.code || "SH-482901").toUpperCase();
+    delete S.recorridos[code];
     S.sim.elapsedSec = 0;
-    S.sim.stepIdx = 0;
+    saveRecorridos();
     render();
   }
 }
